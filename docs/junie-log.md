@@ -25,3 +25,19 @@
 - **No verificat:** les proves d’API fan servir `TestClient` i SQLite en memòria; no s’ha provat una base persistent ni el servei desplegat. El runner aplica l’aïllament d’entorn i directori sol·licitat, però no s’ha verificat un sandbox de sistema operatiu complet contra accés a fitxers o xarxa.
 
 Les entrades de les fases següents s’afegiran quan cada fase s’hagi executat i verificat, d’acord amb el procés de revisió entre fases.
+
+## Fase 4 — Pistes i IA
+
+- **Inici i fi:** 2026-11-28 aproximadament 19:39–19:42:34 +0100.
+- **Fitxers creats/modificats:** creats `backend/routers/hints_router.py`, `backend/services/ai_service.py` i `backend/tests/test_ai_service.py`; modificats `backend/routers/attempts_router.py`, `backend/services/runner.py`, `backend/main.py`, `backend/tests/test_attempts.py` i `docs/junie-log.md`.
+- **Decisions de disseny:** `POST /api/hints` requereix almenys un intent, retorna les pistes predefinides en ordre i deixa de registrar-ne quan ja s’han usat les tres. `classify_error` fa servir la clau i el model de `config.py`, schema JSON estricte, timeout de 10 s i prompt que prohibeix explícitament revelar la solució; el codi de l’alumne es delimita amb marcadors aleatoris i es tracta com a dada no fiable. En intents fallits, `BackgroundTasks` classifica amb una sessió pròpia i actualitza l’intent; l’índex dels tests fallits es transporta internament pel runner i no s’exposa a la resposta.
+- **Proves i resultat:** `.venv/bin/python -m unittest backend.tests.test_ai_service backend.tests.test_attempts backend.tests.test_exercises_router` passa (21 proves); OpenAI s’ha mockejat. `git diff --check` també passa.
+- **No verificat:** no s’ha cridat l’API real d’OpenAI ni s’ha provat el servei contra una base persistent o desplegada; no s’han verificat límits de xarxa o sandbox del procés extern.
+
+### Retocs posteriors — prompt i schema de `classify_error`
+
+- **Inici i fi:** inici aproximat 2026-11-28 19:53 +0100; finalització 2026-11-28 19:54:21 +0100.
+- **Fitxers modificats:** `backend/services/ai_service.py`, `backend/tests/test_ai_service.py` i `docs/junie-log.md`.
+- **Decisions de disseny:** el prompt de sistema exigeix un resum en català i limita `error_type` a la llista de l’exercici; l’esquema JSON estricte es construeix a cada crida amb aquesta llista com a `enum`. Les proves mockejades verifiquen el contingut del prompt i els valors de l’enum dinàmic.
+- **Proves i resultat:** `.venv/bin/python -m unittest backend.tests.test_ai_service` passa (5 proves).
+- **No verificat:** no s’ha cridat l’API real d’OpenAI; el compliment real de l’idioma i de l’esquema s’ha comprovat només a través del prompt, schema enviat i proves amb mock.

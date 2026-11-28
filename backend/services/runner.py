@@ -93,6 +93,7 @@ def run_tests(code: str, function_name: str, tests: List[Dict[str, Any]]) -> Dic
         "passed": False,
         "tests_passed": 0,
         "tests_total": tests_total,
+        "failed_test_indices": [],
         "error_message": "No s'ha pogut executar l'exercici.",
     }
     try:
@@ -151,6 +152,7 @@ def run_tests(code: str, function_name: str, tests: List[Dict[str, Any]]) -> Dic
 
         tests_passed = 0
         first_failed_test = None
+        failed_test_indices = []
         for index, (actual, test) in enumerate(zip(actual_results, tests), start=1):
             if isinstance(actual, dict) and actual.get("runner_error") == "runtime":
                 matches = False
@@ -161,10 +163,13 @@ def run_tests(code: str, function_name: str, tests: List[Dict[str, Any]]) -> Dic
                     matches = False
             if matches:
                 tests_passed += 1
-            elif first_failed_test is None:
-                first_failed_test = index
+            else:
+                failed_test_indices.append(index)
+                if first_failed_test is None:
+                    first_failed_test = index
 
         result["tests_passed"] = tests_passed
+        result["failed_test_indices"] = failed_test_indices
         result["passed"] = tests_total > 0 and tests_passed == tests_total
         if result["passed"]:
             result["error_message"] = ""

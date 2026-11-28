@@ -24,5 +24,10 @@
 - Prova manual: `uvicorn backend.main:app --reload` i `GET /api/health` → `{"status": "ok"}`
 - Commit a la branca `feat/skeleton` i Pull Request a `main`
 
+Codi original i corregit de l'ex. 1: fallava / passava
+GET /api/exercises: ex. 1 done
+Ex. 5 amb bucle infinit: "El codi ha trigat massa" (~5 s), servidor operatiu
+Cap resposta exposa expected
+
 ### Lliçó apresa
 Cal delimitar l'abast de cada prompt als fitxers que li toquen; l'agent tendeix a omplir tot el que veu a l'especificació.

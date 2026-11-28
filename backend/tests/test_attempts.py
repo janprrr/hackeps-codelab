@@ -1,9 +1,10 @@
 import json
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, delete, func, select
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -37,6 +38,7 @@ class RunnerTest(unittest.TestCase):
 
         self.assertFalse(result["passed"])
         self.assertEqual(result["tests_passed"], 0)
+        self.assertEqual(result["failed_test_indices"], [1])
         self.assertNotIn("expected", repr(result))
 
     def test_infinite_loop_times_out(self) -> None:
@@ -100,8 +102,8 @@ class AttemptsRouterTest(unittest.TestCase):
                 concept="functions",
                 buggy_code="def square(n):\n    return n + n\n",
                 tests_json=json.dumps([{"args": [3], "expected": 9}]),
-                hints_json="{}",
-                error_types_json="[]",
+                hints_json=json.dumps({"1": "Hint one", "2": "Hint two", "3": "Hint three"}),
+                error_types_json=json.dumps(["off_by_one", "other"]),
             )
             db.add_all([student, exercise])
             db.commit()
@@ -120,11 +122,24 @@ class AttemptsRouterTest(unittest.TestCase):
         cls.engine.dispose()
 
     def setUp(self) -> None:
+        with self.session_factory() as db:
+            db.execute(delete(Attempt))
+            db.execute(delete(HintUsage))
+            db.add_all(
+                [
+                    HintUsage(user_id=self.student_id, exercise_id=self.exercise_id, level=1),
+                    HintUsage(user_id=self.student_id, exercise_id=self.exercise_id, level=2),
+                ]
+            )
+            db.commit()
+
         def override_get_db():
             with self.session_factory() as db:
                 yield db
 
         app.dependency_overrides[get_db] = override_get_db
+        self.session_local_patcher = patch("backend.routers.attempts_router.SessionLocal", self.session_factory)
+        self.session_local_patcher.start()
         app.dependency_overrides[require_student] = lambda: User(
             id=self.student_id,
             username="attempt-test-student",
@@ -137,8 +152,10 @@ class AttemptsRouterTest(unittest.TestCase):
     def tearDown(self) -> None:
         self.client.close()
         app.dependency_overrides.clear()
+        self.session_local_patcher.stop()
 
-    def test_attempt_is_saved_and_success_marks_exercise_done_without_expected(self) -> None:
+    @patch("backend.routers.attempts_router.classify_error")
+    def test_attempt_is_saved_and_success_marks_exercise_done_without_expected(self, classify_mock) -> None:
         response = self.client.post(
             "/api/attempts",
             json={"exercise_id": self.exercise_id, "code": "def square(n):\n    return n * n\n"},
@@ -148,6 +165,7 @@ class AttemptsRouterTest(unittest.TestCase):
         self.assertEqual(set(response.json()), {"passed", "tests_passed", "tests_total", "message"})
         self.assertTrue(response.json()["passed"])
         self.assertNotIn("expected", response.text)
+        classify_mock.assert_not_called()
         with self.session_factory() as db:
             attempt = db.scalar(select(Attempt).where(Attempt.user_id == self.student_id))
             self.assertIsNotNone(attempt)
@@ -163,7 +181,11 @@ class AttemptsRouterTest(unittest.TestCase):
         self.assertEqual(exercises_response.status_code, 200)
         self.assertEqual(exercises_response.json()[0]["status"], "done")
 
-    def test_failed_attempt_response_does_not_expose_expected(self) -> None:
+    @patch(
+        "backend.routers.attempts_router.classify_error",
+        return_value={"error_type": "off_by_one", "summary": "El límit del càlcul no coincideix."},
+    )
+    def test_failed_attempt_response_does_not_expose_classification_or_expected(self, classify_mock) -> None:
         response = self.client.post(
             "/api/attempts",
             json={"exercise_id": self.exercise_id, "code": "def square(n):\n    return n + n\n"},
@@ -172,6 +194,59 @@ class AttemptsRouterTest(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertFalse(response.json()["passed"])
         self.assertNotIn("expected", response.text)
+        self.assertNotIn("error_type", response.text)
+        self.assertNotIn("summary", response.text)
+        classify_mock.assert_called_once()
+        with self.session_factory() as db:
+            attempt = db.scalar(select(Attempt).where(Attempt.user_id == self.student_id))
+            self.assertEqual(attempt.error_type, "off_by_one")
+            self.assertEqual(attempt.ai_summary, "El límit del càlcul no coincideix.")
+
+    def test_hints_are_returned_in_order_and_third_hint_is_not_logged_twice(self) -> None:
+        with self.session_factory() as db:
+            db.execute(delete(HintUsage))
+            db.commit()
+
+        with patch("backend.routers.attempts_router.classify_error", return_value={"error_type": "other", "summary": ""}):
+            self.client.post(
+                "/api/attempts",
+                json={"exercise_id": self.exercise_id, "code": "def square(n):\n    return n * n\n"},
+            )
+
+        responses = [
+            self.client.post("/api/hints", json={"exercise_id": self.exercise_id})
+            for _ in range(4)
+        ]
+        self.assertEqual([response.json()["level"] for response in responses], [1, 2, 3, 3])
+        self.assertEqual([response.json()["hint"] for response in responses], ["Hint one", "Hint two", "Hint three", "Hint three"])
+        self.assertEqual([response.json()["hints_remaining"] for response in responses], [2, 1, 0, 0])
+        self.assertTrue(all(set(response.json()) == {"level", "hint", "hints_remaining"} for response in responses))
+        with self.session_factory() as db:
+            usage_count = db.scalar(select(func.count(HintUsage.id)))
+            self.assertEqual(usage_count, 3)
+
+    def test_hints_require_a_previous_attempt(self) -> None:
+        response = self.client.post("/api/hints", json={"exercise_id": self.exercise_id})
+
+        self.assertEqual(response.status_code, 409)
+        self.assertIn("Prova-ho primer", response.json()["detail"])
+
+    def test_attempt_records_updated_hint_count(self) -> None:
+        with self.session_factory() as db:
+            db.execute(delete(HintUsage))
+            db.commit()
+        with patch("backend.routers.attempts_router.classify_error"):
+            self.client.post(
+                "/api/attempts",
+                json={"exercise_id": self.exercise_id, "code": "def square(n):\n    return n * n\n"},
+            )
+        for _ in range(2):
+            self.client.post("/api/hints", json={"exercise_id": self.exercise_id})
+        self.client.post("/api/attempts", json={"exercise_id": self.exercise_id, "code": "def square(n):\n    return n * n\n"})
+
+        with self.session_factory() as db:
+            attempts = db.scalars(select(Attempt).order_by(Attempt.id)).all()
+            self.assertEqual(attempts[-1].hints_used_at_time, 2)
 
     def test_unknown_exercise_returns_404(self) -> None:
         response = self.client.post("/api/attempts", json={"exercise_id": 9999, "code": ""})
