@@ -2,6 +2,7 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+<<<<<<< HEAD
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -10,6 +11,14 @@ from sqlalchemy.orm import Session
 
 from .database import get_db, init_db
 from .routers import auth_router, exercises_router, attempts_router
+=======
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+
+from backend import models
+from backend.database import Base, engine
+from backend.routers import attempts_router, auth_router, dashboard_router, exercises_router, hints_router
+>>>>>>> fd6b45a15db1dbe7fcc5afa4e1897b08be4e3a7a
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
@@ -20,6 +29,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
+<<<<<<< HEAD
 app = FastAPI(title="CodeLab API", version="0.1.0", lifespan=lifespan)
 
 # CORS: només fa falta si el frontend s'obre des d'un altre port (p. ex. Live Server).
@@ -54,3 +64,24 @@ app.include_router(attempts_router.router)
 # --- Frontend estàtic: ha d'anar SEMPRE l'últim, perquè "/" captura tot el que no sigui /api ---
 if FRONTEND_DIR.is_dir():
     app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
+=======
+app = FastAPI(title="HackEPS Codelab", lifespan=lifespan)
+app.include_router(auth_router.router)
+app.include_router(exercises_router.router)
+app.include_router(attempts_router.router)
+app.include_router(hints_router.router)
+app.include_router(dashboard_router.router)
+
+
+@app.get("/api/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+def mount_frontend(application: FastAPI, frontend_dir: Path) -> None:
+    if frontend_dir.is_dir():
+        application.mount("/", StaticFiles(directory=str(frontend_dir), html=True), name="frontend")
+
+
+mount_frontend(app, FRONTEND_DIR)
+>>>>>>> fd6b45a15db1dbe7fcc5afa4e1897b08be4e3a7a
