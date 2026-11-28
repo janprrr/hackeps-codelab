@@ -1,1 +1,37 @@
-{}
+{
+  "slug": "ex5_bucle_infinit",
+  "title": "Suma enrere",
+  "concept": "bucles",
+  "description": "Aquesta funció hauria de sumar n + (n-1) + ... + 1, però el programa es queda penjat i mai acaba. Troba l'error.",
+  "buggy_code": "def suma_enrere(n):\n    total = 0\n    while n > 0:\n        total += n\n    return total\n",
+  "function_name": "suma_enrere",
+  "tests": [
+    {
+      "args": [
+        3
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        4
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        1
+      ],
+      "expected": 1
+    }
+  ],
+  "hints": {
+    "1": "Segueix el programa a mà: què val `n` cada vegada que el bucle torna a començar?",
+    "2": "La condició `n > 0` es continua complint sempre si `n` no canvia.",
+    "3": "Dins del bucle hi ha d'haver alguna cosa que faci que `n` s'acosti a 0."
+  },
+  "error_types": [
+    "bucle_infinit",
+    "other"
+  ]
+}

@@ -1,1 +1,37 @@
-{}
+{
+  "slug": "ex1_bucle_off_by_one",
+  "title": "Suma fins a N",
+  "concept": "bucles",
+  "description": "Aquesta funció hauria de sumar els números de 1 a n, però no ho fa bé. Troba l'error.",
+  "buggy_code": "def suma(n):\n    total = 0\n    for i in range(1, n):\n        total += i\n    return total\n",
+  "function_name": "suma",
+  "tests": [
+    {
+      "args": [
+        3
+      ],
+      "expected": 6
+    },
+    {
+      "args": [
+        5
+      ],
+      "expected": 15
+    },
+    {
+      "args": [
+        1
+      ],
+      "expected": 1
+    }
+  ],
+  "hints": {
+    "1": "Mira què passa amb l'últim valor del bucle.",
+    "2": "Comprova fins on arriba `range(1, n)`.",
+    "3": "`range` no inclou el valor final. Què hauries de posar-hi?"
+  },
+  "error_types": [
+    "off_by_one",
+    "other"
+  ]
+}
