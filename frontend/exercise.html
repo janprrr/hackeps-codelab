@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Socra · Exercici</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/tema.js"></script>
+</head>
+<body>
+  <header class="barra">
+    <h1>Socra</h1>
+    <div class="accions">
+      <a class="enllac-boto" href="student.html">← Exercicis</a>
+      <button id="btn-tema" class="btn-petit" type="button">☀️ Tema clar</button>
+      <button id="btn-sortir" class="btn-petit" type="button">Sortir</button>
+    </div>
+  </header>
+
+  <main class="contenidor">
+    <p id="concepte" class="etiqueta-concepte"></p>
+    <h2 id="titol">Carregant...</h2>
+    <p id="descripcio" class="subtitol"></p>
+
+    <textarea id="codi" class="editor-codi" spellcheck="false" aria-label="Codi a corregir"></textarea>
+
+    <div class="fila-botons">
+      <button id="btn-executar" type="button">▶ Executar</button>
+      <button id="btn-pista" class="secundari" type="button">💡 Demanar pista (0/3)</button>
+    </div>
+
+    <div id="resultat" aria-live="polite"></div>
+    <div id="pistes" aria-live="polite"></div>
+  </main>
+
+  <script type="module" src="js/exercise.js"></script>
+</body>
+</html>
