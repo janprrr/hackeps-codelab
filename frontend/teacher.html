@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Socra · Professor</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/tema.js"></script>
+</head>
+<body>
+  <header class="barra">
+  <h1>Socra · Professor</h1>
+  <div class="accions">
+    <button id="btn-tema" class="btn-petit" type="button">☀️ Tema clar</button>
+    <button id="btn-sortir" class="btn-petit" type="button">Sortir</button>
+  </div>
+</header>
+
+  <main class="dashboard">
+    <section>
+      <h2>Resum per exercici</h2>
+      <div id="targetes" class="targetes"></div>
+    </section>
+
+    <section>
+      <h2>Alumnes i exercicis</h2>
+      <table id="taula"></table>
+    </section>
+
+    <section>
+      <h2>Alertes de la classe</h2>
+      <ul id="alertes"></ul>
+    </section>
+  </main>
+
+  <script type="module" src="js/teacher.js"></script>
+</body>
+</html>
