@@ -1,7 +1,9 @@
 import { apiFetch } from "./api.js";
 
+if (localStorage.getItem("role") !== "teacher") location.href = "index.html";
+
 // Interruptor: true = dades de mentida; false = backend de veritat
-const MOCK = true;
+const MOCK = false;
 
 // ---------- DADES DE MENTIDA (només es fan servir si MOCK = true) ----------
 const MOCK_OVERVIEW = [
@@ -45,11 +47,12 @@ async function carrega(ruta, dadesMock) {
 }
 
 // ---------- PINTAR EL DASHBOARD ----------
-function pintaResum(overview) {
+function pintaResum(overview, hardestExerciseId) {
   // L'exercici més difícil és el que té la taxa d'èxit més baixa
-  const mesDificil = overview.reduce((a, b) => (a.success_rate <= b.success_rate ? a : b));
+  const mesDificil = overview.reduce((a, b) => !a || a.success_rate > b.success_rate ? b : a, null);
+  const idMesDificil = hardestExerciseId === undefined ? mesDificil?.exercise_id : hardestExerciseId;
   document.getElementById("targetes").innerHTML = overview.map((ex) => {
-    const esDificil = ex.exercise_id === mesDificil.exercise_id;
+    const esDificil = ex.exercise_id === idMesDificil;
     return `
       <article class="targeta-ex ${esDificil ? "dificil" : ""}">
         <h3>${esc(ex.title)}</h3>
@@ -77,20 +80,43 @@ function pintaAlertes(alertes) {
   const llista = document.getElementById("alertes");
   llista.innerHTML = alertes.length === 0
     ? "<li>Cap alerta ara mateix.</li>"
-    : alertes.map((a) => `<li>⚠️ ${esc(a.text)}</li>`).join("");
+    : alertes.map((a) => `<li>⚠️ ${esc(a.text || `${a.students_affected} de ${a.students_total} fallen ${a.error_type} a l'exercici ${a.exercise_id}`)}</li>`).join("");
+}
+
+function pintaErrors(errors) {
+  const llista = document.getElementById("errors");
+  llista.innerHTML = errors.flatMap((ex) => Object.entries(ex.counts).map(([tipus, total]) =>
+    `<li>Exercici ${esc(ex.exercise_id)} · ${esc(tipus)}: ${total}</li>`)).join("") || "<li>Cap error registrat.</li>";
 }
 
 // ---------- CARREGAR-HO TOT ----------
+const seccioErrors = document.createElement("section");
+seccioErrors.innerHTML = '<h2>Errors més comuns</h2><ul id="errors"></ul>';
+document.querySelector(".dashboard").append(seccioErrors);
+
 async function carregaTot() {
   try {
-    const [overview, alumnes, alertes] = await Promise.all([
+    const [overviewResponse, alumnes, alertes, errors] = await Promise.all([
       carrega("/api/dashboard/overview", MOCK_OVERVIEW),
       carrega("/api/dashboard/students", MOCK_STUDENTS),
       carrega("/api/dashboard/alerts", MOCK_ALERTS),
+      carrega("/api/dashboard/errors", []),
     ]);
-    pintaResum(overview);
-    pintaTaula(overview, alumnes);
+    const overview = MOCK ? overviewResponse : overviewResponse.exercises;
+    const hardestExerciseId = MOCK ? undefined : overviewResponse.hardest_exercise_id;
+    const alumnesAgrupats = MOCK ? alumnes : alumnes.reduce((acc, fila) => {
+      let alumne = acc.find((a) => a.student_id === fila.student_id);
+      if (!alumne) {
+        alumne = { student_id: fila.student_id, student: fila.full_name, exercises: [] };
+        acc.push(alumne);
+      }
+      alumne.exercises.push({ status: fila.status, attempts: fila.attempts, hints: fila.hints_used });
+      return acc;
+    }, []);
+    pintaResum(overview, hardestExerciseId);
+    pintaTaula(overview, alumnesAgrupats);
     pintaAlertes(alertes);
+    pintaErrors(errors);
   } catch (error) {
     console.error(error);
     document.getElementById("alertes").innerHTML = "<li>No es poden carregar les dades.</li>";

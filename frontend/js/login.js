@@ -1,7 +1,7 @@
 import { apiFetch } from "./api.js";
 
 // Interruptor: true = dades de mentida; false = backend de veritat
-const MOCK = true;
+const MOCK = false;
 
 const form = document.getElementById("form-login");
 const missatgeError = document.getElementById("error");
@@ -29,7 +29,11 @@ form.addEventListener("submit", async (e) => {
     // Cada rol va a la seva pantalla
     location.href = dades.role === "teacher" ? "teacher.html" : "student.html";
   } catch (err) {
-    missatgeError.textContent = "Usuari o contrasenya incorrectes.";
+    missatgeError.textContent = err.message === "Error 401"
+      ? "Usuari o contrasenya incorrectes"
+      : err instanceof TypeError
+        ? "No s'ha pogut connectar amb el servidor."
+        : "No s'ha pogut iniciar sessió.";
   }
 });
 

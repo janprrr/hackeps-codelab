@@ -1,25 +1,25 @@
 import { apiFetch } from "./api.js";
 
 // Interruptor: true = dades de mentida; false = backend de veritat
-const MOCK = true;
+const MOCK = false;
 
 // Si no hi ha sessió d'alumne, tornem al login (només amb backend de veritat)
 if (!MOCK && localStorage.getItem("role") !== "student") location.href = "index.html";
 
 const MOCK_EXERCICIS = [
-  { id: 1, title: "Suma fins a N",        concept: "Bucles",     status: "done",        attempts: 2 },
-  { id: 2, title: "= o ==",               concept: "Condicions", status: "in_progress", attempts: 3 },
-  { id: 3, title: "Condició invertida",   concept: "Condicions", status: "pending",     attempts: 0 },
-  { id: 4, title: "Variable sense valor", concept: "Variables",  status: "pending",     attempts: 0 },
-  { id: 5, title: "Bucle infinit",        concept: "Bucles",     status: "pending",     attempts: 0 },
+  { id: 1, title: "Suma fins a N",        concept: "Bucles",     status: "done",        attempts_count: 2 },
+  { id: 2, title: "= o ==",               concept: "Condicions", status: "in_progress", attempts_count: 3 },
+  { id: 3, title: "Condició invertida",   concept: "Condicions", status: "pending",     attempts_count: 0 },
+  { id: 4, title: "Variable sense valor", concept: "Variables",  status: "pending",     attempts_count: 0 },
+  { id: 5, title: "Bucle infinit",        concept: "Bucles",     status: "pending",     attempts_count: 0 },
 ];
 
 function esc(text) {
   return String(text).replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
-const ETIQUETA = { done: "Fet", in_progress: "En curs", pending: "Pendent" };
-const COLOR    = { done: "verd", in_progress: "groc", pending: "gris" };
+const ETIQUETA = { done: "Fet", in_progress: "En curs", stuck: "Encallat", pending: "Pendent" };
+const COLOR    = { done: "verd", in_progress: "groc", stuck: "vermell", pending: "gris" };
 
 function pinta(exercicis) {
   const fets = exercicis.filter((e) => e.status === "done").length;
@@ -35,7 +35,7 @@ function pinta(exercicis) {
     <a class="ex-card" href="exercise.html?id=${encodeURIComponent(e.id)}" style="--i:${i}">
       <span class="estat ${COLOR[e.status] || "gris"}">${ETIQUETA[e.status] || esc(e.status)}</span>
       <h3>${esc(e.title)}</h3>
-      <p class="concepte">${esc(e.concept)} · ${e.attempts} intents</p>
+      <p class="concepte">${esc(e.concept)} · ${e.attempts_count} intents</p>
     </a>`).join("");
 }
 
