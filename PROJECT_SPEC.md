@@ -137,11 +137,19 @@ hackeps-codelab/
 - No exposar mai el codi correcte ni els `expected` al client.
 
 ## 7. Servei d'IA (`ai_service.py`)
-- Es crida **només quan l'intent falla** (assumpció: confirmar amb l'equip).
-- Entrada: enunciat, `buggy_code`, codi enviat, tests fallats, llista `error_types` de l'exercici.
-- Sortida **JSON estricte**: `{"error_type": "...", "summary": "1 frase per al professor"}`.
-- El prompt ha de prohibir explícitament donar la solució o codi corregit.
-- Si OpenAI falla → `error_type = "unknown"`, l'intent es desa igualment.
+Tres funcions. L'IA **mai** dona la solució ni codi corregit (ho ha de prohibir el prompt). Si OpenAI falla, l'intent es desa igualment amb `error_type = "unknown"`.
+
+1. `classify_error(...)` — es crida **només quan l'intent falla** (assumpció: confirmar amb l'equip).
+   - Entrada: enunciat, `buggy_code`, codi enviat, tests fallats, llista `error_types` de l'exercici.
+   - Sortida JSON estricte: `{"error_type": "...", "summary": "1 frase per al professor"}`.
+2. `diagnose_student(...)` — **diagnòstic multi-pas amb memòria**.
+   - Entrada: **historial d'intents** de l'alumne en aquell exercici (codi, error_type, hora) + pistes ja usades.
+   - Sortida JSON: `{"pattern": "repeteix el mateix error / canvia d'error / progressa", "likely_cause": "...", "suggested_focus": "..."}`.
+   - Es calcula **sota demanda** (cache en memòria 60 s), **no** es desa a BD. `attempts.ai_summary` només guarda el resum de `classify_error`. **No** es mostra a l'alumne.
+3. `summarize_class_pattern(...)` — **patró de classe**.
+   - Entrada: dades agregades per exercici (distribució d'`error_type`, taxa d'èxit, pistes mitjanes), mai codi complet d'alumnes.
+   - Sortida JSON: `{"insight": "7 de 10 confonen = i ==", "suggestion": "reexplicar X demà"}`. És un **suggeriment**: el professor decideix.
+   - Cache de 60 s per no cridar l'API a cada refresc del dashboard.
 
 ## 8. API
 
@@ -155,12 +163,16 @@ hackeps-codelab/
 | GET | `/api/dashboard/overview` | professor | taxa d'èxit per exercici, intents mitjans, pistes mitjanes |
 | GET | `/api/dashboard/students` | professor | per alumne i exercici: estat, intents, pistes |
 | GET | `/api/dashboard/errors` | professor | distribució de `error_type` per exercici |
-| GET | `/api/dashboard/alerts` | professor | patrons: "X de N alumnes fallen el mateix error" |
+| GET | `/api/dashboard/alerts` | professor | patrons: "X de N alumnes fallen el mateix error" (càlcul directe a BD) |
+| GET | `/api/dashboard/students/{id}/diagnosis?exercise_id=` | professor | diagnòstic multi-pas d'un alumne (`diagnose_student`) |
+| GET | `/api/dashboard/class-insight` | professor | resum IA del patró de classe (`summarize_class_pattern`) |
 
 ## 9. Dashboard del professor
 - Targetes: **taxa d'èxit per exercici**, **exercici més difícil**.
 - Taula alumne × exercici amb colors semàfor (fet / en curs / encallat).
 - Gràfic de barres d'errors més comuns per exercici (pot ser CSS pur o Chart.js via CDN).
+- Bloc **"Suggeriment de la IA"** (de `class-insight`), clarament marcat com a suggeriment.
+- Clic en un alumne → **diagnòstic** (`pattern`, `likely_cause`) i historial d'intents.
 - Bloc d'alertes: "11 de 24 fallen `off_by_one` a l'exercici 1". Dona **dades**, no decisions.
 - Auto-refresc cada 5 s.
 
@@ -195,6 +207,7 @@ hackeps-codelab/
 3. **Fase 3 — Intents**: `runner.py` + `attempts_router` (sense IA encara) + tests unitaris del runner.
 4. **Fase 4 — Pistes i IA**: `hints_router`, `ai_service.py`, integració a `attempts_router`.
 5. **Fase 5 — Dashboard backend**: `stats_service.py` + `dashboard_router`.
+5b. **Fase 5b — IA avançada**: `diagnose_student` i `summarize_class_pattern` + endpoints corresponents.
 6. **Fase 6 — Frontend** (l'equip de frontend, amb agents): pantalles alumne i dashboard consumint l'API.
 7. **Fase 7 — Dades simulades al seed + polit UX.**
 
