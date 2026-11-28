@@ -32,7 +32,7 @@ def list_exercises(
     for exercise in exercises:
         attempts_count = attempts_by_exercise.get(exercise.id, 0)
         if exercise.id in completed_exercises:
-            exercise_status = "completed"
+            exercise_status = "done"
         elif attempts_count:
             exercise_status = "in_progress"
         else:

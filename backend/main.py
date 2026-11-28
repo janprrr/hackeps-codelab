@@ -4,7 +4,7 @@ from fastapi import FastAPI
 
 from backend import models
 from backend.database import Base, engine
-from backend.routers import auth_router, exercises_router
+from backend.routers import attempts_router, auth_router, exercises_router
 
 
 @asynccontextmanager
@@ -16,6 +16,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="HackEPS Codelab", lifespan=lifespan)
 app.include_router(auth_router.router)
 app.include_router(exercises_router.router)
+app.include_router(attempts_router.router)
 
 
 @app.get("/api/health")

@@ -25,7 +25,7 @@ class ExerciseListItem(BaseModel):
     id: int
     title: str
     concept: str
-    status: Literal["pending", "in_progress", "completed"]
+    status: Literal["pending", "in_progress", "done"]
     attempts_count: int
 
 
