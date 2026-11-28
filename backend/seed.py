@@ -1,7 +1,8 @@
+import argparse
 import json
 import secrets
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -11,6 +12,7 @@ from backend.database import Base, SessionLocal, engine
 from backend.models import Exercise, User
 
 EXERCISES_DIR = Path(__file__).resolve().parent / "exercises"
+DEMO_PASSWORD = "demo1234"
 DEMO_USERS = [
     ("teacher", "Professor/a", "teacher"),
     ("student1", "Alumne 1", "student"),
@@ -21,21 +23,26 @@ DEMO_USERS = [
 ]
 
 
-def seed_data(db: Session) -> List[Tuple[str, str]]:
+def seed_data(db: Session, demo_passwords: bool = False) -> List[Tuple[str, str]]:
     credentials = []
     for username, full_name, role in DEMO_USERS:
         user = db.scalar(select(User).where(User.username == username))
-        if user is None:
-            password = secrets.token_urlsafe(16)
-            db.add(
-                User(
-                    username=username,
-                    full_name=full_name,
-                    role=role,
-                    password_hash=hash_password(password),
+        if user is None or demo_passwords:
+            password = DEMO_PASSWORD if demo_passwords else secrets.token_urlsafe(16)
+            password_hash = hash_password(password)
+            if user is None:
+                db.add(
+                    User(
+                        username=username,
+                        full_name=full_name,
+                        role=role,
+                        password_hash=password_hash,
+                    )
                 )
-            )
-            credentials.append((username, password))
+            else:
+                user.password_hash = password_hash
+            if not demo_passwords:
+                credentials.append((username, password))
 
     for exercise_path in sorted(EXERCISES_DIR.glob("*.json")):
         with exercise_path.open("r", encoding="utf-8") as exercise_file:
@@ -62,11 +69,21 @@ def seed_data(db: Session) -> List[Tuple[str, str]]:
     return credentials
 
 
-def main() -> None:
+def main(argv: Optional[List[str]] = None) -> None:
+    parser = argparse.ArgumentParser(description="Seed demo users and exercises.")
+    parser.add_argument(
+        "--demo-passwords",
+        action="store_true",
+        help="set the demo password for all seeded users",
+    )
+    args = parser.parse_args(argv)
+
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as db:
-        credentials = seed_data(db)
-    if credentials:
+        credentials = seed_data(db, demo_passwords=args.demo_passwords)
+    if args.demo_passwords:
+        print("Demo password configured for all seeded users.")
+    elif credentials:
         print("Generated demo credentials (save them now):")
         for username, password in credentials:
             print("{}: {}".format(username, password))

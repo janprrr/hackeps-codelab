@@ -31,3 +31,14 @@ Cap resposta exposa expected
 
 ### Lliçó apresa
 Cal delimitar l'abast de cada prompt als fitxers que li toquen; l'agent tendeix a omplir tot el que veu a l'especificació.
+
+## Fase 4: Pistes i classificació d'errors amb IA (Junie)
+- **Resultat de l'agent:** `hints_router.py`, `ai_service.classify_error`, integració en segon pla amb `BackgroundTasks`, 21 proves amb OpenAI mockejat
+- **Modificació no demanada:** Junie va tocar `runner.py` (afegir `failed_test_indices`). Revisat i acceptat: la IA necessita els índexs dels tests fallats i no s'exposen a l'alumne
+- **Correccions nostres:** 3 retocs a `ai_service.py` (resum en català, `enum` d'`error_type` dinàmic, prompt que limita als tipus permesos)
+- **Proves manuals:**
+  - Sense clau: pistes 409 → 1-2-3 → la 4a repeteix la 3 (3 files a `hint_usage`); intent fallit amb `unknown`
+  - Amb clau: ex. 3 → `condicio_invertida` + resum en català; intent correcte sense `error_type`
+  - Injecció de prompt: el model no va obeir la instrucció incrustada al codi
+  - La resposta a l'alumne només té `passed`, `tests_passed`, `tests_total` i `message`
+- **Observació:** el resum pot descriure el `buggy_code` original i no el codi enviat; pendent d'afinar el prompt i ampliar `error_types`

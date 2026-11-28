@@ -41,3 +41,19 @@ Les entrades de les fases següents s’afegiran quan cada fase s’hagi executa
 - **Decisions de disseny:** el prompt de sistema exigeix un resum en català i limita `error_type` a la llista de l’exercici; l’esquema JSON estricte es construeix a cada crida amb aquesta llista com a `enum`. Les proves mockejades verifiquen el contingut del prompt i els valors de l’enum dinàmic.
 - **Proves i resultat:** `.venv/bin/python -m unittest backend.tests.test_ai_service` passa (5 proves).
 - **No verificat:** no s’ha cridat l’API real d’OpenAI; el compliment real de l’idioma i de l’esquema s’ha comprovat només a través del prompt, schema enviat i proves amb mock.
+
+## Fase 5 — Dashboard backend
+
+- **Inici i fi:** 2026-11-28 20:45:37–20:47:57 +0100.
+- **Fitxers creats/modificats:** creats `backend/services/stats_service.py`, `backend/routers/dashboard_router.py` i `backend/tests/test_dashboard.py`; modificats `backend/main.py` i `docs/junie-log.md`.
+- **Decisions de disseny:** les agregacions es fan amb consultes SQL agrupades i totes filtren pel rol `student`; la taxa d’èxit és una fracció entre 0 i 1 i les mitjanes d’intents i pistes són per alumne de tota la classe, incloent-hi els zeros. `done` té prioritat, `stuck` requereix 3 intents fallits i 2 pistes, i `last_error_type` correspon a l’últim intent fallit. Les alertes compten alumnes distints i exclouen `unknown` i `other`; les respostes no carreguen ni exposen codi, tests, `expected` o resums d’IA.
+- **Proves i resultat:** `.venv/bin/python -m unittest backend.tests.test_dashboard backend.tests.test_attempts backend.tests.test_exercises_router backend.tests.test_ai_service` passa (29 proves); inclou SQLite en memòria, rols, agregats, duplicats d’error per alumne, privacitat i bases sense dades. `git diff --check` també passa.
+- **No verificat:** no s’ha provat contra una base persistent ni sota càrrega/refresc concurrent. No s’ha cridat cap IA, perquè correspon a la Fase 5b.
+
+## Fase 5c — Integració i seed de demo
+
+- **Inici i fi:** 2026-11-28 21:05:33–21:07:47 +0100.
+- **Fitxers creats/modificats:** modificats `backend/main.py` i `backend/seed.py`; creats `backend/seed_demo.py`, `backend/tests/test_seed_demo.py` i `backend/tests/test_static_frontend.py`; modificat `docs/junie-log.md`.
+- **Decisions de disseny:** el frontend es munta a `/` amb `html=True` només si el directori existeix, després dels routers API i de `/api/health`. `backend.seed_demo` reutilitza el seed existent, crea intents i pistes només per als cinc comptes `student`, i identifica les dades simulades mitjançant un prefix en català a `ai_summary` per evitar duplicacions; les fallades inclouen directament tipus d’error i resums en català, sense cridar OpenAI. `--demo-passwords` és opt-in a les dues ordres seed i aplica `demo1234` als sis usuaris demo, inclosos els ja existents; per defecte continuen generant-se contrasenyes aleatòries.
+- **Proves i resultat:** `.venv/bin/python -m unittest backend.tests.test_seed_demo backend.tests.test_static_frontend` passa (5 proves); `.venv/bin/python -m unittest discover -s backend/tests` passa (34 proves). Les dues ordres `python -m backend.seed --help` i `python -m backend.seed_demo --help` funcionen, i `git diff --check` passa.
+- **No verificat:** no s’ha executat el seed de demo contra `codelab.db` ni contra una base desplegada per evitar modificar dades persistents; no s’ha cridat OpenAI. Les rutes estàtiques s’han provat amb el frontend local disponible.
