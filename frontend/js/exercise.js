@@ -1,7 +1,8 @@
 import { apiFetch } from "./api.js";
 
 // Interruptor: true = dades de mentida; false = backend de veritat
-const MOCK = true;
+const MOCK = false;
+const MOCK_PISTES = true;
 
 if (!MOCK && localStorage.getItem("role") !== "student") location.href = "index.html";
 
@@ -72,7 +73,7 @@ async function executaCodi(text) {
 }
 
 async function demanaPista() {
-  if (MOCK) {
+if (MOCK_PISTES) {
     const ex = MOCK_EXERCICIS[id] || MOCK_EXERCICIS[1];
     nivellMock += 1;
     return { level: nivellMock, hint: ex.hints[nivellMock - 1] };
@@ -91,7 +92,7 @@ function mostraResultat(r) {
     ? `<div class="resultat ok"><strong>🎉 Correcte!</strong> Has superat tots els tests.
          <div class="punts">${punts}</div></div>`
     : `<div class="resultat ko"><strong>Encara no.</strong> ${r.tests_passed} de ${r.tests_total} tests superats.
-         ${r.error_message ? `<br><small>${esc(r.error_message)}</small>` : ""}
+         ${(r.message || (r.message || r.error_message)) ? `<br><small>${esc((r.message || r.error_message))}</small>` : ""}
          <div class="punts">${punts}</div>
          <p>Prova de nou o demana una pista.</p></div>`;
 }

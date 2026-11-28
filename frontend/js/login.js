@@ -1,7 +1,7 @@
 import { apiFetch } from "./api.js";
 
 // Interruptor: true = dades de mentida; false = backend de veritat
-const MOCK = true;
+const MOCK = false;
 
 const form = document.getElementById("form-login");
 const missatgeError = document.getElementById("error");
