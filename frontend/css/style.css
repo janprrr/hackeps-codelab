@@ -439,6 +439,22 @@ button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; filter: no
 .concept-track { height: 8px; overflow: hidden; background: color-mix(in srgb, var(--apagat) 18%, transparent); border-radius: 999px; }
 .concept-fill { height: 100%; background: var(--degradat); border-radius: inherit; transition: width 0.35s ease; }
 
+.material-upload-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0.8rem; margin: 1rem 0; padding: 0.9rem; background: var(--targeta); border: 1px solid var(--borde); border-radius: 12px; }
+.material-upload-field { display: grid; gap: 0.4rem; color: var(--text); font-size: 0.82rem; font-weight: 700; }
+.material-upload-field input { width: 100%; min-width: 0; color: var(--apagat); font: inherit; }
+.material-upload-field small { color: var(--apagat); font-size: 0.7rem; font-weight: 500; }
+.materials-feedback:empty { display: none; }
+.material-list { display: grid; gap: 0.65rem; }
+.material-card { min-width: 0; padding: 0.9rem; background: var(--targeta); border: 1px solid var(--borde); border-radius: 12px; }
+.material-card-heading { display: grid; gap: 0.25rem; overflow-wrap: anywhere; }
+.material-card-heading strong { font-size: 0.86rem; }
+.material-card-heading small { color: var(--apagat); font-size: 0.7rem; }
+.material-card-actions { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.65rem; }
+.material-card-message { margin: 0.55rem 0 0; }
+.material-detail { margin-top: 0.7rem; padding: 0.8rem; overflow: auto; background: var(--panell); border: 1px solid var(--borde); border-radius: 10px; }
+.material-detail[hidden] { display: none; }
+.material-detail pre { max-height: 22rem; margin: 0; overflow: auto; color: var(--text); font: 0.78rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+
 .ai-panel { position: relative; overflow: hidden; padding: clamp(1.2rem, 2.5vw, 2rem); color: var(--text); background: radial-gradient(ellipse at 92% 8%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 40%), linear-gradient(135deg, var(--panell), color-mix(in srgb, var(--accent) 5%, var(--panell))); border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--borde)); border-radius: calc(var(--radi) + 4px); box-shadow: 0 18px 48px color-mix(in srgb, var(--accent) 10%, transparent); }
 .ai-orbit { position: absolute; top: 2rem; right: 2rem; color: color-mix(in srgb, var(--accent) 22%, transparent); font-size: 5rem; line-height: 1; pointer-events: none; }
 .ai-topline { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.2rem; }
@@ -520,6 +536,7 @@ button.evidence-tag:hover { border-color: var(--accent); background: var(--targe
 .block-state { color: var(--apagat); font-size: 0.8rem; }
 .state-message { margin: 0; padding: 0.75rem; color: var(--apagat); background: color-mix(in srgb, var(--apagat) 6%, transparent); border: 1px solid var(--borde); border-radius: 10px; font-size: 0.78rem; }
 .state-message.state-error { color: var(--vermell); border-color: color-mix(in srgb, var(--vermell) 35%, var(--borde)); }
+.state-message.state-success { color: var(--verd); border-color: color-mix(in srgb, var(--verd) 35%, var(--borde)); }
 .state-message.state-empty { color: var(--apagat); }
 .skeleton-stack { display: grid; gap: 0.45rem; }
 .skeleton-line { display: block; width: 100%; height: 0.8rem; background: linear-gradient(90deg, color-mix(in srgb, var(--apagat) 9%, transparent), color-mix(in srgb, var(--apagat) 18%, transparent), color-mix(in srgb, var(--apagat) 9%, transparent)); background-size: 200% 100%; border-radius: 999px; animation: skeleton-flow 1.4s ease-in-out infinite; }
@@ -570,6 +587,7 @@ button.evidence-tag:hover { border-color: var(--accent); background: var(--targe
 }
 @media (max-width: 560px) {
   .dashboard { width: min(100% - 1rem, 1440px); padding-top: 1rem; }
+  .material-upload-form { grid-template-columns: 1fr; }
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; }
   .kpi-card { min-height: 120px; padding: 0.75rem; }
   .concept-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

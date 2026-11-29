@@ -5,6 +5,8 @@ if (localStorage.getItem("role") !== "teacher") location.href = "index.html";
 const CONCEPT_ORDER = ["condicionals", "bucles", "variables", "llistes", "algoritmes"];
 const STATUS_LABEL = { done: "Fet", in_progress: "En curs", stuck: "Encallat", pending: "Pendent" };
 const STATUS_ICON = { done: "✓", in_progress: "↗", stuck: "!", pending: "·" };
+const MATERIAL_MAX_BYTES = 2 * 1024 * 1024;
+const MATERIAL_EXTENSIONS = new Set([".txt", ".md", ".py", ".pdf"]);
 const $ = (id) => document.getElementById(id);
 
 let overviewData = null;
@@ -19,6 +21,7 @@ let refreshing = false;
 let aiLoading = false;
 let diagnosisRequest = 0;
 let focusBeforeDrawer = null;
+let materialsLoading = false;
 
 function element(tag, className = "", text = "") {
   const item = document.createElement(tag);
@@ -545,6 +548,213 @@ function formatDate(value) {
   return new Intl.DateTimeFormat("ca-ES", { dateStyle: "short", timeStyle: "short" }).format(date);
 }
 
+function materialApiBase() {
+  return location.port === "8000" ? "" : "http://127.0.0.1:8000";
+}
+
+async function materialRequest(path, options = {}) {
+  const token = localStorage.getItem("token");
+  const response = await fetch(materialApiBase() + path, {
+    ...options,
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(options.headers || {}),
+    },
+  });
+  if (response.status === 401) {
+    localStorage.removeItem("token");
+    location.href = "index.html";
+    throw new Error("La sessió ha caducat.");
+  }
+  if (!response.ok) {
+    let message = "";
+    try {
+      const payload = await response.json();
+      if (typeof payload.detail === "string") message = payload.detail;
+    } catch (error) {
+      // La resposta pot no contenir JSON.
+    }
+    throw Object.assign(new Error(message || `Error ${response.status}`), { status: response.status });
+  }
+  if (response.status === 204) return null;
+  return response.json();
+}
+
+function setMaterialFeedback(target, message, kind = "empty") {
+  target.textContent = message;
+  target.className = `materials-feedback state-message state-${kind}`;
+}
+
+function formatBytes(bytes) {
+  const size = numberValue(bytes);
+  if (size >= 1024 * 1024) return `${formatNumber(size / (1024 * 1024))} MiB`;
+  if (size >= 1024) return `${formatNumber(size / 1024)} KiB`;
+  return `${formatNumber(size)} bytes`;
+}
+
+function renderMaterials(materials) {
+  const target = $("materials-list");
+  target.replaceChildren();
+  if (!materials.length) {
+    showState(target, "Encara no has pujat cap material docent.");
+    return;
+  }
+  materials.forEach((material) => {
+    const card = element("article", "material-card");
+    card.dataset.materialId = String(material.id);
+    const heading = element("div", "material-card-heading");
+    heading.append(element("strong", "", material.filename || "Fitxer sense nom"));
+    heading.append(element("small", "", `${formatBytes(material.size_bytes)} · ${formatNumber(material.characters)} caràcters · ${formatDate(material.created_at)}`));
+
+    const actions = element("div", "material-card-actions");
+    [
+      ["detail", "Veure contingut"],
+      ["generate", "Genera exercicis"],
+      ["delete", "Esborra"],
+    ].forEach(([action, label]) => {
+      const button = element("button", "btn-petit", label);
+      button.type = "button";
+      button.dataset.action = action;
+      button.dataset.materialId = String(material.id);
+      if (action === "detail") button.setAttribute("aria-expanded", "false");
+      actions.append(button);
+    });
+
+    const message = element("p", "material-card-message");
+    message.setAttribute("role", "status");
+    message.setAttribute("aria-live", "polite");
+    const details = element("div", "material-detail");
+    details.hidden = true;
+    card.append(heading, actions, message, details);
+    target.append(card);
+  });
+}
+
+async function loadMaterials() {
+  if (materialsLoading) return;
+  materialsLoading = true;
+  const refreshButton = $("btn-refresh-materials");
+  refreshButton.disabled = true;
+  showSkeleton($("materials-list"));
+  try {
+    const materials = await apiFetch("/api/materials");
+    if (!Array.isArray(materials)) throw new Error("Resposta de materials invàlida");
+    renderMaterials(materials);
+  } catch (error) {
+    showState($("materials-list"), "No s'han pogut carregar els materials. Torna-ho a provar.", "error");
+  } finally {
+    materialsLoading = false;
+    refreshButton.disabled = false;
+  }
+}
+
+async function uploadMaterial(event) {
+  event.preventDefault();
+  const input = $("material-file");
+  const file = input.files?.[0];
+  if (!file) {
+    setMaterialFeedback($("materials-status"), "Selecciona un fitxer abans de pujar-lo.", "error");
+    return;
+  }
+  const extension = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
+  if (!MATERIAL_EXTENSIONS.has(extension)) {
+    setMaterialFeedback($("materials-status"), "Format no admès. Tria un fitxer .txt, .md, .py o .pdf.", "error");
+    return;
+  }
+  if (file.size > MATERIAL_MAX_BYTES) {
+    setMaterialFeedback($("materials-status"), "El fitxer supera el màxim de 2 MB.", "error");
+    return;
+  }
+
+  const submitButton = $("btn-upload-material");
+  submitButton.disabled = true;
+  setMaterialFeedback($("materials-status"), "Pujant el material…");
+  const formData = new FormData();
+  formData.append("file", file);
+  try {
+    // No s'hi posa Content-Type: el navegador hi afegeix el boundary de FormData.
+    const uploaded = await materialRequest("/api/materials", { method: "POST", body: formData });
+    input.value = "";
+    setMaterialFeedback($("materials-status"), `Material «${uploaded.filename}» pujat correctament.`, "success");
+    await loadMaterials();
+  } catch (error) {
+    setMaterialFeedback($("materials-status"), error.message || "No s'ha pogut pujar el fitxer.", "error");
+  } finally {
+    submitButton.disabled = false;
+  }
+}
+
+async function showMaterialDetail(card, button) {
+  const details = card.querySelector(".material-detail");
+  if (!details.hidden) {
+    details.hidden = true;
+    button.textContent = "Veure contingut";
+    button.setAttribute("aria-expanded", "false");
+    return;
+  }
+  button.disabled = true;
+  button.textContent = "Carregant…";
+  try {
+    const material = await apiFetch(`/api/materials/${encodeURIComponent(card.dataset.materialId)}`);
+    const content = element("pre", "", material.text || "");
+    details.replaceChildren(content);
+    details.hidden = false;
+    button.textContent = "Amaga contingut";
+    button.setAttribute("aria-expanded", "true");
+  } catch (error) {
+    setMaterialFeedback(card.querySelector(".material-card-message"), "No s'ha pogut carregar el contingut del material.", "error");
+    button.textContent = "Veure contingut";
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function generateFromMaterial(card, button) {
+  button.disabled = true;
+  setMaterialFeedback(card.querySelector(".material-card-message"), "Iniciant la generació…");
+  try {
+    const result = await apiFetch(`/api/materials/${encodeURIComponent(card.dataset.materialId)}/generate`, {
+      method: "POST",
+      body: JSON.stringify({ num_exercises: 1 }),
+    });
+    setMaterialFeedback(card.querySelector(".material-card-message"), `Generació iniciada (${result?.status || "running"}).`, "success");
+  } catch (error) {
+    const status = httpStatus(error);
+    const messages = {
+      404: "La generació d'exercicis encara no està disponible.",
+      409: "Ja hi ha una generació en curs per a aquest material.",
+      503: "La generació no està disponible perquè falta configurar el servei d'IA.",
+    };
+    setMaterialFeedback(card.querySelector(".material-card-message"), messages[status] || "No s'ha pogut iniciar la generació.", "error");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function deleteMaterial(card, button) {
+  const filename = card.querySelector(".material-card-heading strong").textContent;
+  if (!window.confirm(`Vols esborrar «${filename}»?`)) return;
+  button.disabled = true;
+  try {
+    await materialRequest(`/api/materials/${encodeURIComponent(card.dataset.materialId)}`, { method: "DELETE" });
+    setMaterialFeedback($("materials-status"), `Material «${filename}» esborrat.`, "success");
+    await loadMaterials();
+  } catch (error) {
+    setMaterialFeedback(card.querySelector(".material-card-message"), error.message || "No s'ha pogut esborrar el material.", "error");
+    button.disabled = false;
+  }
+}
+
+function handleMaterialAction(event) {
+  const button = event.target.closest("button[data-action]");
+  if (!button) return;
+  const card = button.closest(".material-card");
+  if (!card) return;
+  if (button.dataset.action === "detail") showMaterialDetail(card, button);
+  if (button.dataset.action === "generate") generateFromMaterial(card, button);
+  if (button.dataset.action === "delete") deleteMaterial(card, button);
+}
+
 async function loadInsight(refresh = false) {
   if (aiLoading) return;
   aiLoading = true;
@@ -684,6 +894,9 @@ function closeDiagnosis() {
 }
 
 $("btn-regenerar").addEventListener("click", () => loadInsight(true));
+$("material-upload-form").addEventListener("submit", uploadMaterial);
+$("btn-refresh-materials").addEventListener("click", loadMaterials);
+$("materials-list").addEventListener("click", handleMaterialAction);
 $("close-diagnosis").addEventListener("click", closeDiagnosis);
 $("drawer-backdrop").addEventListener("click", closeDiagnosis);
 document.addEventListener("keydown", (event) => {
@@ -698,4 +911,5 @@ $("btn-sortir").onclick = () => {
 initializeLoading();
 loadDashboard();
 loadInsight();
+loadMaterials();
 window.setInterval(loadDashboard, 10000);
