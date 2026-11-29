@@ -154,12 +154,19 @@ body.login { display: grid; grid-template-columns: 1fr 1fr; }
 }
 .pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 
-.logo-escena { position: relative; display: flex; align-items: center; align-self: flex-start; }
+.logo-escena { position: relative; display: flex; align-items: center; align-self: flex-start; gap: 0.8rem; }
 .logo-gran {
   display: block; width: 104px; height: 104px; object-fit: contain;
   filter: drop-shadow(0 10px 24px var(--resplendor));
   animation: logo-flota 6s ease-in-out infinite;
 }
+.marca-nom {
+  background: var(--degradat);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  font-weight: 800; letter-spacing: 0.08em; line-height: 1; white-space: nowrap;
+}
+.logo-escena .marca-nom { font-size: clamp(1.6rem, 2.7vw, 2.45rem); }
 /* Flux de barres a la dreta de la icona (molt subtil) */
 .flux { position: relative; width: 200px; height: 78px; margin-left: 0.4rem; pointer-events: none; }
 .flux span {
@@ -190,7 +197,6 @@ body.login { display: grid; grid-template-columns: 1fr 1fr; }
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .login-hero p { margin: 0; color: var(--apagat); max-width: 46ch; }
-.nota-demo { position: absolute; left: 4rem; bottom: 2rem; font-size: 0.8rem; color: var(--apagat); }
 
 .login-form { display: grid; place-items: center; padding: 2rem; }
 .formulari { width: 100%; max-width: 410px; }
@@ -218,6 +224,9 @@ body.login { display: grid; grid-template-columns: 1fr 1fr; }
   body.login { grid-template-columns: 1fr; }
   .login-hero { display: none; }
   .marca-card { display: flex; }
+}
+@media (min-width: 901px) and (max-width: 1250px) {
+  .flux { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   button, body { transition: none; }
