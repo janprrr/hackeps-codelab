@@ -512,6 +512,10 @@ function renderEvidence(evidence) {
 }
 
 function renderInsight(data) {
+  const badge = document.querySelector(".ai-topline .ai-badge");
+  if (badge) badge.textContent = data.source === "rules"
+    ? "✦ Suggeriment (regles) · tu decideixes"
+    : "✦ Suggeriment IA · tu decideixes";
   const target = $("ai-content");
   target.replaceChildren();
   target.append(element("p", "", data.insight || "No hi ha cap lectura de classe disponible."));
@@ -529,6 +533,7 @@ function renderInsight(data) {
   meta.replaceChildren();
   const parts = [];
   if (data.based_on_attempts !== undefined) parts.push(`Basat en ${numberValue(data.based_on_attempts)} intents`);
+  if (data.source === "rules") parts.push("IA no connectada");
   const generated = data.generated_at || data.created_at || data.updated_at || new Date().toISOString();
   parts.push(`Generat ${formatDate(generated)}`);
   meta.textContent = parts.join(" · ");

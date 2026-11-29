@@ -220,3 +220,164 @@ def get_alerts(db: Session) -> List[Dict[str, Any]]:
         for row in rows
         if row.students_affected >= 2 or row.students_affected * 100 >= students_total * 40
     ]
+
+
+def get_segments(db: Session) -> List[Dict[str, Any]]:
+    students = db.execute(
+        select(User.id, User.full_name).where(User.role == "student").order_by(User.id)
+    ).all()
+    exercises_by_student: Dict[int, List[Dict[str, Any]]] = {student_id: [] for student_id, _ in students}
+    for row in get_students(db):
+        exercises_by_student.setdefault(row["student_id"], []).append(row)
+
+    segments: List[Dict[str, Any]] = []
+    for student_id, full_name in students:
+        exercises = exercises_by_student[student_id]
+        done = [exercise for exercise in exercises if exercise["status"] == "done"]
+        stuck = [exercise for exercise in exercises if exercise["status"] == "stuck"]
+        in_progress = sum(exercise["status"] == "in_progress" for exercise in exercises)
+        average_attempts = (
+            sum(exercise["attempts"] for exercise in done) / len(done) if done else 0
+        )
+        average_hints = (
+            sum(exercise["hints_used"] for exercise in done) / len(done) if done else 0
+        )
+
+        if stuck:
+            segment = "support"
+            count = len(stuck)
+            reasons = [
+                "{} exercici encallat".format(count)
+                if count == 1
+                else "{} exercicis encallats".format(count)
+            ]
+        elif len(done) >= 3 and average_attempts <= 1.5 and average_hints <= 1:
+            segment = "challenge"
+
+            def format_average(value: float) -> str:
+                return "{:.1f}".format(value).rstrip("0").rstrip(".").replace(".", ",")
+
+            attempts_reason = (
+                "Mitjana d'1 intent"
+                if average_attempts == 1
+                else "Mitjana de {} intents".format(format_average(average_attempts))
+            )
+            reasons = [
+                "{} exercicis fets".format(len(done)),
+                attempts_reason,
+                "Mitjana de {} pistes".format(format_average(average_hints)),
+            ]
+        else:
+            segment = "progress"
+            reasons = ["{} de {} exercicis fets".format(len(done), len(exercises))]
+            if in_progress:
+                reasons.append("{} en curs".format(in_progress))
+
+        segments.append(
+            {
+                "student_id": student_id,
+                "full_name": full_name,
+                "segment": segment,
+                "reasons": reasons,
+                "exercises_done": len(done),
+                "exercises_stuck": len(stuck),
+            }
+        )
+    return segments
+
+
+def build_rule_based_insight(stats: Dict[str, Any]) -> Dict[str, Any]:
+    stats = stats if isinstance(stats, dict) else {}
+    alerts = stats.get("alerts")
+    alerts = alerts if isinstance(alerts, list) else []
+    overview = stats.get("overview")
+    overview = overview if isinstance(overview, dict) else {}
+    exercises = overview.get("exercises")
+    exercises = exercises if isinstance(exercises, list) else []
+    exercise_by_id = {
+        str(exercise.get("exercise_id")): exercise
+        for exercise in exercises
+        if isinstance(exercise, dict)
+    }
+
+    if alerts:
+        alert = max(
+            alerts,
+            key=lambda item: (
+                item.get("students_affected", 0) / item.get("students_total", 1)
+                if isinstance(item, dict) and item.get("students_total", 0)
+                else 0,
+                item.get("students_affected", 0) if isinstance(item, dict) else 0,
+            ),
+        )
+        if isinstance(alert, dict):
+            exercise_id = alert.get("exercise_id")
+            exercise = exercise_by_id.get(str(exercise_id), {})
+            title = exercise.get("title") or "Exercici {}".format(exercise_id)
+            error_type = alert.get("error_type") or "error"
+            affected = int(alert.get("students_affected", 0))
+            total = int(alert.get("students_total", 0))
+            student_word = "alumne" if total == 1 else "alumnes"
+            verb = "falla" if affected == 1 else "fallen"
+            insight = "{} de {} {} {} {} a {}".format(
+                affected, total, student_word, verb, error_type, title
+            )
+            suggestion = {
+                "off_by_one": "Reexplicar què inclou range()",
+                "assignacio_vs_comparacio": "Repassar la diferència entre assignar i comparar",
+                "condicio_invertida": "Revisar com s'avaluen les condicions",
+                "variable_no_inicialitzada": "Repassar quan cal inicialitzar les variables",
+                "bucle_infinit": "Revisar com actualitzar l'estat per acabar un bucle",
+            }.get(error_type, "Revisar el concepte de l'exercici amb la classe")
+            return {
+                "insight": insight,
+                "suggestion": suggestion,
+                "suggested_activity": (
+                    "Activitat de 2 minuts: demana a la classe que expliqui què ha observat "
+                    "en aquest exercici."
+                ),
+                "evidence": [
+                    {
+                        "exercise_id": exercise_id,
+                        "exercise_title": title,
+                        "error_type": error_type,
+                        "students_affected": affected,
+                        "students_total": total,
+                    }
+                ],
+            }
+
+    hardest_id = overview.get("hardest_exercise_id")
+    hardest = exercise_by_id.get(str(hardest_id))
+    if hardest is not None:
+        title = hardest.get("title") or "Exercici {}".format(hardest_id)
+        success_rate = hardest.get("success_rate", 0)
+        try:
+            success_percent = round(float(success_rate) * 100)
+        except (TypeError, ValueError):
+            success_percent = 0
+        suggestion = {
+            "condicionals": "Revisar com s'avaluen les condicions",
+            "bucles": "Repassar els límits i l'actualització dels bucles",
+            "variables": "Revisar la inicialització i el canvi de valor de les variables",
+            "llistes": "Practicar la lectura i el recorregut d'una llista",
+            "algoritmes": "Descompondre el problema en passos petits",
+        }.get(hardest.get("concept"), "Revisar el concepte de l'exercici amb la classe")
+        return {
+            "insight": "L'exercici més difícil és {} ({}% d'èxit)".format(title, success_percent),
+            "suggestion": suggestion,
+            "suggested_activity": (
+                "Activitat de 2 minuts: demana a la classe que expliqui què ha observat "
+                "en aquest exercici."
+            ),
+            "evidence": [{"exercise_id": hardest_id, "exercise_title": title}],
+        }
+
+    return {
+        "insight": "Encara no hi ha prou dades de classe per detectar un patró.",
+        "suggestion": "Espera que hi hagi més intents per trobar un patró comú.",
+        "suggested_activity": (
+            "Activitat de 2 minuts: demana a la classe què li agradaria repassar."
+        ),
+        "evidence": [],
+    }

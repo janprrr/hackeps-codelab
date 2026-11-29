@@ -113,3 +113,34 @@ Les entrades de les fases següents s’afegiran quan cada fase s’hagi executa
 - **Verificació:** `git diff --stat` i `git status --short` mostren només els tres fitxers permesos; `git diff --check` passa. No hi ha URLs externes a `exercise.html`, `exercise.css`, `mascot.css` ni `mascot.js`, i no s'ha afegit HTML dinàmic. A `1280×720` i `1366×768` s'aplica el layout `100dvh`; les alçades de l'editor/resultat/pistes són flexibles amb `min-height: 0` i scroll intern, mentre el `min-height` en px de l'editor només s'aplica fora del breakpoint d'escriptori. El `innerHTML` preexistent de `exercise.js` no s'ha modificat: els missatges lliures passen per `esc()` i els comptadors provenen de camps enters de l'API.
 - **No verificat:** no s'ha executat el navegador, així que no s'ha confirmat visualment el comportament del scroll als dos viewports.
 - **Fora d'abast:** no s'han modificat `exercise.html`, `exercise.js`, `mascot.js`, `style.css`, `api.js`, altres pàgines ni `backend/`.
+
+## Fase 13 — Diagnòstic d'IA del dashboard (parada 1)
+
+- **Fitxers creats/modificats:** creat `docs/dashboard-ai-diagnosis.md` i afegit aquest registre. Cap fitxer de codi modificat.
+- **Diagnòstic:** el frontend crida `GET /api/dashboard/class-insight`, absent del router; `apiFetch` rebutja el 404 i `loadInsight()` mostra «La IA no està disponible ara mateix». També falten `/segments` i `/students/{id}/diagnosis`; els formats esperats, els fallbacks i la feina pendent consten a l'informe.
+- **Dades/configuració:** `codelab.db` consultada només lectura: 37 intents d'alumnes, 17 amb `error_type` no nul, 17 amb `ai_summary` no nul i 2 alumnes stuck; 33 intents són del seed demo (13 amb cadascun dels dos camps). `OPENAI_API_KEY` és present segons una comprovació booleana; no s'ha llegit ni registrat el valor.
+- **Verificació:** `.venv/bin/python -m unittest discover -s backend/tests` passa (36 proves, 13,826 s).
+- **No verificat / fora d'abast:** no s'han fet crides HTTP als endpoints absents ni crides reals a OpenAI; no s'ha modificat codi ni s'ha tocat `frontend/`. Aturada en acabar la parada 1, a l'espera de revisió abans de continuar.
+
+## Fase 14 — Segments i insight per regles (parada 2)
+
+- **Fitxers modificats:** `backend/services/stats_service.py`, `backend/routers/dashboard_router.py`, `backend/tests/test_dashboard.py` i aquest log.
+- **Canvis:** afegits `get_segments()` i `GET /api/dashboard/segments`, limitat a `require_teacher`, ordenat per `student_id` i basat en exercicis fets/encallats, intents i pistes. `support` té prioritat; `challenge` aplica ≥3 fets, mitjana d'intents ≤1,5 i mitjana de pistes ≤1; els altres són `progress`. Les raons són frases breus en català.
+- **Insight de reserva:** `build_rule_based_insight(stats)` prioritza les alertes, deriva `evidence` de la mateixa alerta i el títol d'overview, i suggereix una activitat de 2 minuts; sense alertes usa l'exercici més difícil i, sense dades, informa que encara no n'hi ha prou. Inclou el suggeriment de `range()` per `off_by_one`.
+- **Verificació:** les proves dirigides van reproduir primer el 404 i la manca de funció; després `.venv/bin/python -m unittest discover -s backend/tests` passa (40 proves, 13,842 s), incloent-hi 403 d'alumne, ordenació, classificació, dades buides, privacitat i evidència.
+- **No verificat / fora d'abast:** no s'han fet crides reals a OpenAI. Encara no s'han creat `class-insight`, `diagnosis`, la cache ni els seus límits (parada 3); `teacher.js` continua intacte (parada 4). Aturada en acabar la parada 2, pendent de revisió.
+
+## Fase 15 — Serveis d'IA i endpoints del dashboard (parada 3)
+
+- **Fitxers modificats:** `backend/services/ai_service.py`, `backend/routers/dashboard_router.py`, `backend/tests/test_ai_service.py`, `backend/tests/test_dashboard_ai.py` i aquest log.
+- **Canvis:** afegits `summarize_class_pattern(stats)` amb entrada filtrada a agregats, JSON estricte en català, prohibició de solucions, timeout de 10 s i validació; `diagnose_student(history)` limita el codi als tres últims intents amb delimitadors aleatoris i valida el patró i els camps de sortida. Sense clau, resposta invàlida o error, els serveis retornen reserva segura.
+- **Endpoints:** creats `GET /api/dashboard/class-insight` i `GET /api/dashboard/students/{id}/diagnosis`, protegits per `require_teacher`; inclouen les formes sol·licitades, evidence calculada des d'`/alerts`, `based_on_attempts`, source, 404 i fallback sense 500. Cache per hash de dades durant 60 s; `?refresh=1` s'accepta com a màxim cada 10 s per docent (429 si se supera). La diagnosi retorna cronologia sense codi.
+- **Verificació:** `.venv/bin/python -m unittest discover -s backend/tests` passa (51 proves, 13,901 s). Les proves mockegen OpenAI i validen esquemes, cache/TTL, límit de refresh, fallbacks, evidència, permisos, 404 i privacitat.
+- **No verificat / fora d'abast:** no s'ha fet cap crida real a OpenAI; el cache i el límit són locals al procés i no se n'ha verificat el comportament amb múltiples workers. `frontend/js/teacher.js` no s'ha modificat: el distintiu per `source` queda per a la parada 4.
+
+## Fase 16 — Distintiu de font al dashboard docent (parada 4)
+
+- **Fitxers modificats en aquesta parada:** `frontend/js/teacher.js` i aquest log.
+- **Canvis:** a `renderInsight()`, `source === "rules"` mostra «Suggeriment (regles) · tu decideixes» i afegeix discretament «IA no connectada» a les metadades; la resta manté «Suggeriment IA · tu decideixes». Els literals s'escriuen amb `textContent`.
+- **Verificació:** `.venv/bin/python -m unittest discover -s backend/tests` passa (51 proves, 13,909 s); `git diff --check` passa. El diff de `teacher.js` afegeix només cinc línies a `renderInsight()`.
+- **No verificat / fora d'abast:** no s'ha executat el navegador; no s'han canviat HTML, CSS, `api.js` ni cap altre fitxer de frontend.
