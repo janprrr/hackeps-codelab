@@ -1,341 +1,199 @@
-# CodeLab — Aprendre programació, entendre els errors
+# HackEPS Codelab
 
-**Projecte de HackEPS 2026 · Repte JetBrains «No Code / Low Code»**
+**Aprendre programació llegint i arreglant codi, no escrivint-lo des de zero. Amb el professor al bucle.**
 
-<p align="center">
-  <strong>HACKEN'T</strong>
-</p>
-
-Una plataforma educativa que transforma els errors de programació en oportunitats d'aprenentatge. CodeLab permet als estudiants identificar i corregir errors en programes existents, mentre que el professor obté una visió global del progrés de la classe i de les dificultats més habituals.
+Projecte per al repte *No code / Low code* de JetBrains (HackEPS). L'alumne rep programes petits amb un error i els ha d'arreglar; una IA ajuda **el professor** a veure on s'encalla la classe, sense fer la feina per ningú.
 
 ---
 
-## 👥 Equip — HACKEN'T
+## La idea
 
-| Membre | |
-|---|---|
-| Jan Pros | Desenvolupament |
-| Joel Balagué | Desenvolupament |
-| Aram Gabarró | Desenvolupament |
-| Pol Farreras | Desenvolupament |
+La majoria d'eines d'IA educativa són un xat 1:1 amb l'alumne, com si el professor no existís. Nosaltres hem partit de la pregunta contrària: **com fem que el professor sigui millor professor?**
 
-**HackEPS 2026 · Universitat de Lleida**
+| Qui | Què fa | Què fa la IA |
+|---|---|---|
+| **Alumne** | Rep un programa amb un error i el corregeix. Demana pistes si s'encalla. | No dona mai la solució. Els **tests** decideixen si està bé; les pistes són **predefinides**. |
+| **Professor** | Veu a un cop d'ull qui necessita suport, a qui pot empènyer més i què reexplicar demà. | Detecta patrons i **proposa**. El professor decideix. |
 
----
+### Principis de disseny
 
-## 💡 El problema
-
-Aprendre a programar no consisteix simplement a aconseguir que un programa funcioni. Implica entendre la lògica, identificar errors, interpretar instruccions i desenvolupar la capacitat de resoldre problemes.
-
-Les eines educatives basades en IA sovint se centren en respondre preguntes o generar solucions individuals, deixant en segon pla el paper del professor i les necessitats del conjunt de la classe.
-
-CodeLab parteix d'una idea diferent:
-
-> No volem que la IA resolgui els exercicis. Volem que ajudi els estudiants a entendre per què s'equivoquen i que permeti als professors descobrir què necessita aprendre la classe.
-
-## 🎯 La nostra solució
-
-CodeLab és una plataforma d'aprenentatge de programació basada en la correcció d'errors (*debugging*).
-
-Els estudiants reben programes amb errors intencionats i han d'analitzar-los, modificar-los i comprovar si la seva correcció és correcta mitjançant tests automàtics.
-
-La plataforma incorpora tres pilars principals:
-
-### 1. Aprenentatge actiu per a l'estudiant
-
-- Exercicis de programació amb errors intencionats.
-- Editor per modificar el codi existent.
-- Execució automàtica de tests per validar els intents.
-- Resultats que indiquen quines proves s'han superat, sense revelar la solució.
-- Sistema de tres nivells de pistes progressives.
-- Catàleg d'exercicis organitzat per conceptes de programació.
-
-### 2. Intel·ligència artificial amb finalitat educativa
-
-La IA no corregeix directament el codi ni proporciona la solució.
-
-S'utilitza per classificar els errors dels intents fallits i generar resums en llenguatge natural orientats al professor.
-
-Això permet convertir els errors individuals en informació útil per entendre les dificultats d'aprenentatge.
-
-### 3. Dashboard per al professor
-
-El professor disposa d'una vista global de l'activitat de la classe:
-
-- Taxa d'èxit per exercici.
-- Identificació dels exercicis més difícils.
-- Progrés individual de cada estudiant.
-- Distribució dels errors més habituals.
-- Alertes sobre errors compartits entre diversos alumnes.
-- Progrés agrupat per conceptes de programació.
-- Suggeriments i informació per facilitar la intervenció docent.
-
-**El professor continua tenint l'última paraula:** CodeLab proporciona dades i informació, però no pren decisions pedagògiques per ell.
+- **Ensenyar, no resoldre.** Cap resposta d'alumne conté tests, valors esperats, solucions ni el tipus d'error. Els missatges de la mascota són d'ànim i mai revelen res.
+- **La classe és la unitat.** El dashboard agrega: «3 de 5 alumnes confonen el límit del bucle a *Suma fins a N*».
+- **La IA suggereix, el professor decideix.** Tot el que ve de la IA va marcat com a *Suggeriment IA · tu decideixes*, amb les evidències que el justifiquen, i hi ha una versió de reserva per regles si la IA no està disponible.
+- **El professor revisa abans de publicar.** Els exercicis generats amb IA a partir dels apunts són esborranys fins que el professor els publica.
 
 ---
 
-## 🧠 Com funciona?
+## Funcionalitats
 
-El flux d'aprenentatge es divideix en cinc passos:
+### Alumne
+- Login i llista de **15 exercicis agrupats per 5 temes**: condicionals, bucles, variables, llistes i algoritmes.
+- Pantalla d'exercici amb editor, resultat i **3 nivells de pista** (cal intentar-ho primer abans de demanar-ne).
+- Validació amb **tests executats al servidor**: l'alumne només veu «El test 2 ha fallat», mai què s'esperava.
+- **Bit**, una mascota discreta que reacciona (ànim en fallar, celebració en encertar, pista) amb animacions suaus. Respecta `prefers-reduced-motion` i es pot amagar.
+- Interfície multi-idioma.
 
-1. **Assignació:** el professor prepara l'activitat i els estudiants accedeixen a la plataforma.
-2. **Anàlisi:** cada estudiant rep un programa amb un error i n'ha d'identificar el problema.
-3. **Correcció:** l'estudiant modifica el codi existent i envia el seu intent.
-4. **Validació i orientació:** el sistema executa els tests i, si hi ha errors, ofereix pistes progressives.
-5. **Anàlisi docent:** el professor consulta els resultats i detecta patrons de dificultats individuals i col·lectives.
-
----
-
-## 🛠️ Tecnologies utilitzades
-
-| Àrea | Tecnologia |
-|---|---|
-| Backend | Python 3.11+ |
-| API | FastAPI |
-| Base de dades | SQLite |
-| ORM | SQLAlchemy |
-| Validació de dades | Pydantic |
-| Frontend | HTML5, CSS3 i JavaScript |
-| Execució de codi | Python `subprocess` |
-| Intel·ligència artificial | OpenAI API |
-| Desenvolupament assistit | JetBrains Air i agents d'IA |
-| Control de versions | Git i GitHub |
-
-### Arquitectura
-
-El projecte segueix una arquitectura client-servidor:
-
-- **Frontend:** interfície web per a estudiants i professors.
-- **Backend:** API REST desenvolupada amb FastAPI.
-- **Base de dades:** emmagatzematge d'usuaris, exercicis, sessions, intents i pistes.
-- **Servei d'execució:** executa el codi enviat i comprova els resultats mitjançant tests.
-- **Servei d'IA:** analitza i classifica els errors dels estudiants.
+### Professor
+- **KPI de classe**: taxa d'èxit, alumnes encallats, exercici més difícil, progrés per tema.
+- **Suggeriment de la IA**: patró de classe, suggeriment per a la propera sessió i activitat de 2 minuts, amb **evidències** clicables i hora de generació.
+- **Tres perfils d'alumne**: necessiten suport · en progrés · preparats per més repte, amb els motius.
+- **Mapa de calor** alumne × exercici, agrupat per tema.
+- **Diagnòstic per alumne**: línia de temps d'intents, patró (repeteix l'error / canvia d'error / progressa), causa probable i una **«Pregunta per fer-li»** per fer pensar l'alumne.
+- **Distribució d'errors** i alertes de patrons compartits.
+- **Pujar apunts** (`.txt`, `.md`, `.py`, `.pdf`, màx. 2 MB) i **generar exercicis amb IA** com a esborranys que el professor revisa, edita, publica o descarta.
 
 ---
 
-## 🤖 El paper de la IA
+## Com usem la IA (i com evitem que faci la feina)
 
-Un dels principis fonamentals de CodeLab és separar la validació objectiva de l'anàlisi intel·ligent.
+| Funció | Entrada | Sortida | Notes |
+|---|---|---|---|
+| Classificar l'error d'un intent fallit | Enunciat, codi enviat, índexs dels tests fallats | `error_type` + resum d'una frase per al professor | Només quan l'intent falla, en segon pla. Mai arriba a l'alumne. |
+| Diagnosticar un alumne | Historial d'intents i pistes | Patró, causa probable, focus i pregunta per al professor | Sota demanda, amb memòria de l'historial. |
+| Resumir el patró de classe | **Només dades agregades** | Insight, suggeriment, activitat | Les evidències les calcula el codi, no la IA, perquè no pugui inventar xifres. |
+| Generar exercicis dels apunts | Text del material | Esborranys validats | El professor els publica. Un esborrany no és visible per als alumnes. |
 
-**La validació no depèn de la IA.**
-
-Quan un estudiant envia una correcció, el backend executa els tests definits per a l'exercici. Aquests tests determinen si la solució és correcta.
-
-La IA intervé quan un intent falla, amb l'objectiu de classificar el tipus d'error i generar un resum útil per al professor.
-
-Aquesta separació permet:
-
-- Evitar que un model d'IA decideixi arbitràriament si un exercici està ben resolt.
-- Proporcionar informació pedagògica a partir dels errors.
-- Mantenir les solucions i els resultats esperats ocults als estudiants.
-- Fer que la IA tingui un paper d'acompanyament, no de substitució de l'aprenentatge.
-
-Les pistes que rep l'estudiant són predefinides i progressives, de manera que el sistema orienta sense revelar directament la resposta.
+Salvaguardes:
+- Sortida **JSON estricta** i validada; si falla, es cau a un valor segur (`unknown` / versió per regles). **Mai un 500.**
+- El codi d'alumne es tracta com a **dada no fiable** (delimitador aleatori) per resistir injeccions de prompt. Ho hem provat.
+- Els prompts prohibeixen donar solucions o codi corregit.
+- Cache de 60 s i límit de regeneració per estalviar crides.
+- Els endpoints del professor són **només per a professor** (`require_teacher`).
 
 ---
 
-## 📚 Catàleg d'exercicis
+## Arquitectura
 
-CodeLab incorpora 15 exercicis de Python amb errors intencionats, distribuïts en diferents conceptes fonamentals:
+```
+┌────────────────────┐     ┌──────────────────────────┐     ┌─────────────┐
+│ Frontend           │     │ Backend (FastAPI)        │     │ OpenAI API  │
+│ HTML + CSS + JS    │◄───►│  routers  → services     │◄───►│ (classifica,│
+│ (sense framework)  │     │  runner (subprocess)     │     │  resumeix,  │
+│ servit per FastAPI │     │  SQLite (SQLAlchemy)     │     │  genera)    │
+└────────────────────┘     └──────────────────────────┘     └─────────────┘
+```
 
-| Concepte | Exemples |
-|---|---|
-| Bucles | Suma fins a N, producte fins a N |
-| Condicionals | Condicions invertides, intervals |
-| Variables | Assignacions i intercanvi de valors |
-| Llistes | Sumes, filtres i recompte d'elements |
-| Algoritmes | Cerca, màxim i ordenació |
+**Stack:** Python 3.9+, FastAPI, SQLAlchemy + SQLite, OpenAI, pypdf · HTML/CSS/JavaScript pur.
 
-Cada exercici disposa del seu propi conjunt de tests i de tres nivells de pistes.
+```
+backend/
+  main.py              # app, routers i frontend estàtic
+  auth.py              # contrasenyes amb hash, tokens de sessió, rols
+  models.py            # users, sessions, exercises, attempts, hint_usage, materials, drafts...
+  routers/             # auth, exercises, attempts, hints, dashboard, materials, drafts
+  services/            # runner, ai_service, stats_service, exercise_generator, ...
+  exercises/           # 15 exercicis en JSON (codi amb error, tests, pistes)
+  seed.py, seed_demo.py
+  tests/               # 85 proves (amb OpenAI simulat)
+frontend/
+  index.html, student.html, exercise.html, teacher.html
+  js/, css/, img/
+docs/
+  agents-log.md        # registre d'ús dels agents
+```
 
 ---
 
-## 🚀 Instal·lació i execució
+## Posar-ho en marxa
 
-### Requisits previs
-
-- Python 3.11 o superior.
-- Git.
-- Una clau d'API d'OpenAI per habilitar les funcionalitats d'IA.
-
-### 1. Clonar el repositori
+**Requisits:** Python 3.9+ i una clau d'OpenAI.
 
 ```bash
-git clone <REPOSITORY_URL>
+git clone https://github.com/janprrr/hackeps-codelab.git
 cd hackeps-codelab
-```
 
-### 2. Crear i activar l'entorn virtual
-
-**macOS / Linux**
-
-```bash
 python3 -m venv .venv
-source .venv/bin/activate
-```
-
-**Windows**
-
-```bash
-python -m venv .venv
-.venv\Scripts\activate
-```
-
-### 3. Instal·lar les dependències
-
-```bash
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+
+cp .env.example .env               # i posa-hi OPENAI_API_KEY
 ```
 
-### 4. Configurar les variables d'entorn
-
-Crear un fitxer `.env` a l'arrel del projecte:
-
-```env
-OPENAI_API_KEY=la_teva_clau_api
+`.env`:
+```
+OPENAI_API_KEY=
 OPENAI_MODEL=gpt-4o-mini
 DB_URL=sqlite:///./codelab.db
 ```
+> Sense clau, l'app funciona igualment: la classificació queda a `unknown`, el suggeriment del professor passa a versió per regles i la generació d'exercicis no està disponible.
 
-També es proporciona un fitxer `.env.example` com a plantilla.
-
-**Important:** no comparteixis ni pugis mai el fitxer `.env` al repositori.
-
-### 5. Inicialitzar les dades de demostració
-
+**Dades de demo i arrencada**
 ```bash
-python -m backend.seed_demo --demo-passwords
-```
-
-Aquesta ordre prepara les dades de demostració i els comptes de prova.
-
-### 6. Iniciar l'aplicació
-
-```bash
+python -m backend.seed --demo-passwords     # 1 professor + 5 alumnes (contrasenya: demo1234)
+python -m backend.seed_demo                 # intents simulats perquè el dashboard es vegi ple
 uvicorn backend.main:app --reload
 ```
+Obre **http://127.0.0.1:8000/** (important: serveix el frontend des d'aquí, no obrint els HTML directament).
 
-Obre el navegador a:
+| Usuari | Contrasenya | Rol |
+|---|---|---|
+| `teacher` | `demo1234` | Professor |
+| `student1` … `student5` | `demo1234` | Alumne |
 
-**http://localhost:8000**
+> Sense `--demo-passwords`, les contrasenyes són aleatòries i s'imprimeixen un sol cop en executar el seed.
 
-La documentació interactiva de l'API està disponible a:
-
-**http://localhost:8000/docs**
-
----
-
-## 📁 Estructura del projecte
-
-```text
-hackeps-codelab/
-│
-├── backend/
-│   ├── main.py
-│   ├── config.py
-│   ├── database.py
-│   ├── models.py
-│   ├── schemas.py
-│   ├── auth.py
-│   │
-│   ├── routers/
-│   │   ├── auth_router.py
-│   │   ├── exercises_router.py
-│   │   ├── attempts_router.py
-│   │   ├── hints_router.py
-│   │   └── dashboard_router.py
-│   │
-│   ├── services/
-│   │   ├── runner.py
-│   │   ├── ai_service.py
-│   │   └── stats_service.py
-│   │
-│   ├── exercises/
-│   └── tests/
-│
-├── frontend/
-│   ├── index.html
-│   ├── student.html
-│   ├── exercise.html
-│   ├── teacher.html
-│   │
-│   ├── css/
-│   └── js/
-│
-├── docs/
-│   ├── agents-log.md
-│   └── junie-log.md
-│
-├── .env.example
-├── .gitignore
-├── requirements.txt
-├── PROJECT_SPEC.md
-└── README.md
-```
-
----
-
-## 🧪 Proves i qualitat del codi
-
-El projecte incorpora proves automatitzades per verificar el funcionament de les diferents parts del sistema.
-
-Les proves cobreixen, entre altres aspectes:
-
-- Autenticació i autorització per rols.
-- Càrrega i persistència dels exercicis.
-- Execució i validació dels intents.
-- Gestió de temps d'espera i errors d'execució.
-- Sistema de pistes.
-- Classificació d'errors amb IA (mitjançant proves mockejades).
-- Càlcul de mètriques i estadístiques del dashboard.
-- Privacitat de les dades retornades als estudiants.
-
-Per executar les proves del backend:
-
+**Proves**
 ```bash
-.venv/bin/python -m unittest discover -s backend/tests
+python -m unittest discover -s backend/tests
 ```
 
----
-
-## 🧑‍🏫 Desenvolupament amb agents d'IA
-
-El projecte s'ha desenvolupat amb JetBrains Air, utilitzant agents d'IA com a assistents de programació.
-
-Hem organitzat el desenvolupament per fases, amb revisió humana entre cadascuna:
-
-- Definició de l'arquitectura i l'estructura del projecte.
-- Implementació de l'autenticació i els exercicis.
-- Desenvolupament del sistema d'execució i validació.
-- Integració de les pistes i la IA.
-- Implementació del backend del dashboard.
-- Integració del frontend amb l'API.
-- Ampliació del catàleg d'exercicis.
-- Millores de la interfície i de l'experiència d'usuari.
-
-El treball dels agents, les decisions tècniques, les proves i les correccions realitzades per l'equip es documenten a `docs/agents-log.md` i `docs/junie-log.md`.
-
-**La IA ens ajuda a desenvolupar CodeLab, de la mateixa manera que CodeLab ajuda els estudiants a aprendre programació: sempre amb supervisió i criteri humà.**
+**Documentació interactiva de l'API:** http://127.0.0.1:8000/docs
 
 ---
 
-## 🔒 Consideracions de seguretat
+## Escenari de la demo
 
-CodeLab és un prototip desenvolupat en el context d'una hackató.
+La BD de demo ja porta aquest guió:
+1. Els alumnes 1–3 fallen el **mateix error** a *Suma fins a N*.
+2. L'alumne 4 està **encallat** a *Suma enrere* (bucle infinit).
+3. L'alumne 5 ho resol tot a la primera.
 
-L'execució de codi mitjançant `subprocess` incorpora límits de temps i gestió d'errors, però no equival a un sandbox de seguretat complet. Per tant, no s'ha d'exposar públicament ni utilitzar amb codi no fiable en un entorn de producció sense implementar aïllament addicional.
+Així, el professor veu el patró de classe, a qui ajudar i a qui empènyer, i la pregunta que pot fer a l'alumne encallat.
 
 ---
 
-## 🏆 HackEPS 2026
+## API (resum)
 
-**Repte JetBrains — No Code / Low Code**
+| Mètode | Ruta | Rol |
+|---|---|---|
+| POST | `/api/auth/login` | tots |
+| GET | `/api/exercises`, `/api/exercises/{id}` | alumne |
+| POST | `/api/attempts`, `/api/hints` | alumne |
+| GET | `/api/dashboard/overview`, `/students`, `/errors`, `/alerts`, `/segments` | professor |
+| GET | `/api/dashboard/class-insight`, `/api/dashboard/students/{id}/diagnosis` | professor |
+| POST/GET | `/api/materials`, `/api/materials/{id}/generate`, `/api/generations/{id}` | professor |
+| GET/PATCH/POST/DELETE | `/api/drafts…` (revisar, editar, publicar, descartar) | professor |
 
-CodeLab neix amb una idea clara: aprendre a programar no hauria de consistir a copiar solucions, sinó a entendre els problemes, equivocar-se, investigar i trobar la manera de corregir-los.
+---
 
-Volem que els estudiants aprenguin dels seus errors i que els professors puguin veure allò que sovint queda ocult darrere d'una nota: com està aprenent realment la seva classe.
+## Seguretat, privacitat i limitacions
 
-<p align="center">
-  <strong>HACKEN'T · HackEPS 2026</strong><br>
-  <em>Don't just fix the code. Understand it.</em>
-</p>
+Ho diem clar perquè és una prova de concepte:
+
+- **No és un sandbox real.** El codi de l'alumne s'executa en un subprocés amb *timeout* de 5 s, directori temporal i entorn mínim (sense la clau d'OpenAI), però al mateix servidor. En producció caldria un contenidor aïllat.
+- **Privacitat.** El resum de classe només envia dades agregades a OpenAI. El **diagnòstic d'un alumne** n'envia el codi dels últims intents; en un entorn real caldria anonimitzar-lo o demanar consentiment.
+- **Cache i límits en memòria** del procés: no estan pensats per a diversos *workers*.
+- Dades de demo simulades: els suggeriments són coherents però poc sorprenents amb els pocs tipus d'error actuals. Ampliar `error_types` dels exercicis és el pas natural següent.
+
+---
+
+## Procés de desenvolupament amb agents
+
+Hem desenvolupat el projecte amb **JetBrains Air** i **Junie** (nivell Lite), treballant per fases amb parada i revisió humana a cada una, i documentant-ho a [`docs/agents-log.md`](docs/agents-log.md):
+
+- Aturar-se després de cada fase i **revisar el diff** abans d'acceptar res.
+- **Proves manuals pròpies** de tot allò que l'agent no podia verificar (navegador, clau real d'OpenAI).
+- Correccions nostres que l'agent no havia detectat, com ara una **fuita pedagògica** (el camp `slug` revelava l'error a l'alumne), les solucions que quedaven al JavaScript, o una declaració d'estat perduda en un *merge*.
+- **Comparació multi-agent:** una mateixa part del backend feta per una persona i per Junie, comparada amb criteris (funciona, seguretat, pistes, claredat).
+
+---
+
+## Equip
+
+Jan Pros
+Aram Gabarró
+Pol Farreras
+Joel Balagué
+
+## Llicència
+
