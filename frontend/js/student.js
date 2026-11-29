@@ -31,12 +31,29 @@ function pinta(exercicis) {
     document.getElementById("progres-barra").style.width = (fets / total) * 100 + "%";
   }, 80);
 
-  document.getElementById("llista").innerHTML = exercicis.map((e, i) => `
-    <a class="ex-card" href="exercise.html?id=${encodeURIComponent(e.id)}" style="--i:${i}">
+  const ordreConceptes = ["condicionals", "bucles", "variables", "llistes", "algoritmes"];
+  const grups = new Map();
+  exercicis.forEach((e) => {
+    if (!grups.has(e.concept)) grups.set(e.concept, []);
+    grups.get(e.concept).push(e);
+  });
+  const conceptes = [
+    ...ordreConceptes.filter((concept) => grups.has(concept)),
+    ...[...grups.keys()].filter((concept) => !ordreConceptes.includes(concept)),
+  ];
+  let i = 0;
+  document.getElementById("llista").innerHTML = conceptes.map((concept) => {
+    const exercicisDelTema = grups.get(concept);
+    const fetsDelTema = exercicisDelTema.filter((e) => e.status === "done").length;
+    return `
+    <h2 style="grid-column: 1 / -1;">${esc(concept.charAt(0).toUpperCase() + concept.slice(1))} <span class="subtitol">${fetsDelTema}/${exercicisDelTema.length} fets</span></h2>
+    ${exercicisDelTema.map((e) => `
+    <a class="ex-card" href="exercise.html?id=${encodeURIComponent(e.id)}" style="--i:${i++}">
       <span class="estat ${COLOR[e.status] || "gris"}">${ETIQUETA[e.status] || esc(e.status)}</span>
       <h3>${esc(e.title)}</h3>
       <p class="concepte">${esc(e.concept)} · ${e.attempts_count} intents</p>
-    </a>`).join("");
+    </a>`).join("")}`;
+  }).join("");
 }
 
 async function iniciar() {
