@@ -162,7 +162,7 @@ class AttemptsRouterTest(unittest.TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(set(response.json()), {"passed", "tests_passed", "tests_total", "message"})
+        self.assertEqual(set(response.json()), {"passed", "tests_passed", "tests_total", "message", "new_badges", "xp_gained"})
         self.assertTrue(response.json()["passed"])
         self.assertNotIn("expected", response.text)
         classify_mock.assert_not_called()
