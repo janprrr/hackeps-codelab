@@ -13,10 +13,12 @@
 </head>
 <body class="login">
 
-  <div class="tema-flotant">
-    <div id="idioma-login"></div>
-    <button id="btn-tema" type="button">☀️ Tema clar</button>
-  </div>
+  <header class="tema-flotant">
+    <button class="btn-configuracio" type="button" aria-label="Configuració" data-i18n-aria="cfg.boto" data-i18n-title="cfg.boto" aria-haspopup="dialog" aria-controls="modal-configuracio">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19.14 12.94a7.5 7.5 0 0 0 .05-1.88l2.03-1.58-2-3.46-2.42.98a7.4 7.4 0 0 0-1.63-.94L14.8 3.5h-4l-.37 2.56a7.4 7.4 0 0 0-1.63.94l-2.42-.98-2 3.46 2.03 1.58a7.5 7.5 0 0 0 0 1.88l-2.03 1.58 2 3.46 2.42-.98c.5.4 1.04.72 1.63.94l.37 2.56h4l.37-2.56c.59-.22 1.13-.54 1.63-.94l2.42.98 2-3.46-2.08-1.58ZM12.8 12a.8.8 0 1 1-1.6 0 .8.8 0 0 1 1.6 0Zm-5.3 0a4.5 4.5 0 1 0 9 0 4.5 4.5 0 0 0-9 0Z"/></svg>
+    </button>
+    <button id="btn-tema" type="button" data-i18n="tema.clar">☀️ Tema clar</button>
+  </header>
 
   <section class="login-hero">
     <span class="pill" data-i18n="login.pill">Entorn acadèmic · Aula de programació</span>
@@ -36,11 +38,11 @@
       <p class="subtitol" data-i18n="login.subtitol">Escriu el teu usuari i contrasenya per entrar.</p>
       <form id="form-login">
         <label for="usuari" data-i18n="login.usuari">Usuari</label>
-        <input id="usuari" type="text" placeholder="ex. pol o profe" data-i18n-ph="login.ph.usuari" required autocomplete="username">
+        <input id="usuari" type="text" placeholder="ex. pol o profe" data-i18n-placeholder="login.ph.usuari" required autocomplete="username">
         <label for="contrasenya" data-i18n="login.contrasenya">Contrasenya</label>
         <div class="camp-pass">
-          <input id="contrasenya" type="password" placeholder="La teva contrasenya" data-i18n-ph="login.ph.pass" required autocomplete="current-password">
-          <button id="btn-veure" class="btn-veure" type="button">Veure</button>
+          <input id="contrasenya" type="password" placeholder="La teva contrasenya" data-i18n-placeholder="login.ph.pass" required autocomplete="current-password">
+          <button id="btn-veure" class="btn-veure" type="button" data-i18n="login.veure">Veure</button>
         </div>
         <button type="submit" data-i18n="login.entrar">Entrar</button>
         <p id="error" class="error" role="alert"></p>

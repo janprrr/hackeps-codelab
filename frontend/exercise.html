@@ -3,22 +3,25 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Socra · Exercici</title>
+  <title data-i18n="exercici.title">Socra · Exercici</title>
   <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
   <link rel="icon" href="img/favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/exercise.css">
   <link rel="stylesheet" href="css/mascot.css">
+  <script src="js/i18n.js"></script>
   <script src="js/tema.js"></script>
 </head>
 <body>
   <header class="barra">
     <h1>Socra</h1>
     <div class="accions">
-      <a class="enllac-boto" href="student.html">← Exercicis</a>
-      <button id="btn-tema" class="btn-petit" type="button">☀️ Tema clar</button>
-      <button id="btn-sortir" class="btn-petit" type="button">Sortir</button>
+      <a class="enllac-boto" href="student.html" data-i18n="nav.exercicis">← Exercicis</a>
+      <button id="btn-tema" class="btn-petit" type="button" data-i18n="tema.clar">☀️ Tema clar</button>
+      <button class="btn-configuracio" type="button" aria-label="Configuració" data-i18n-aria="cfg.boto" data-i18n-title="cfg.boto" aria-haspopup="dialog" aria-controls="modal-configuracio">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19.14 12.94a7.5 7.5 0 0 0 .05-1.88l2.03-1.58-2-3.46-2.42.98a7.4 7.4 0 0 0-1.63-.94L14.8 3.5h-4l-.37 2.56a7.4 7.4 0 0 0-1.63.94l-2.42-.98-2 3.46 2.03 1.58a7.5 7.5 0 0 0 0 1.88l-2.03 1.58 2 3.46 2.42-.98c.5.4 1.04.72 1.63.94l.37 2.56h4l.37-2.56c.59-.22 1.13-.54 1.63-.94l2.42.98 2-3.46-2.08-1.58ZM12.8 12a.8.8 0 1 1-1.6 0 .8.8 0 0 1 1.6 0Zm-5.3 0a4.5 4.5 0 1 0 9 0 4.5 4.5 0 0 0-9 0Z"/></svg>
+      </button>
     </div>
   </header>
 
@@ -26,44 +29,44 @@
     <section class="exercise-heading targeta" aria-labelledby="titol">
       <div class="exercise-heading-top">
         <p id="concepte" class="etiqueta-concepte"></p>
-        <div id="pista-llumetes" class="pista-llumetes" aria-label="3 de 3 pistes disponibles">
+        <div id="pista-llumetes" class="pista-llumetes" aria-label="3 de 3 pistes disponibles" data-i18n-aria="exercici.pistesDisponibles">
           <span class="pista-llums" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span id="pista-estat" class="visually-hidden">3 de 3 pistes disponibles</span>
+          <span id="pista-estat" class="visually-hidden" data-i18n="exercici.pistesDisponibles">3 de 3 pistes disponibles</span>
         </div>
       </div>
-      <h2 id="titol">Carregant...</h2>
+      <h2 id="titol" data-i18n="exercise.loading">Carregant...</h2>
       <p id="descripcio" class="subtitol"></p>
     </section>
 
     <div class="exercise-workspace">
-      <section class="editor-card targeta" aria-label="Editor de codi">
+      <section class="editor-card targeta" aria-label="Editor de codi" data-i18n-aria="exercici.editor">
         <div class="editor-capcalera">
-          <label for="codi">El teu codi</label>
+          <label for="codi" data-i18n="exercici.teuCodi">El teu codi</label>
           <span class="editor-llenguatge">Python</span>
         </div>
-        <textarea id="codi" class="editor-codi" spellcheck="false" aria-label="Codi a corregir"></textarea>
+        <textarea id="codi" class="editor-codi" spellcheck="false" aria-label="Codi a corregir" data-i18n-aria="exercici.aria"></textarea>
 
         <div class="fila-botons">
-          <button id="btn-executar" type="button">▶ Executar</button>
-          <button id="btn-pista" class="secundari" type="button">💡 Demanar pista (3 restants)</button>
+          <button id="btn-executar" type="button" data-i18n="exercici.executar">▶ Executar</button>
+          <button id="btn-pista" class="secundari" type="button" data-i18n="exercise.askHint">💡 Demanar pista</button>
         </div>
       </section>
 
-      <aside class="exercise-feedback" aria-label="Resultat i pistes">
-        <section class="feedback-card targeta" aria-label="Resultat de la comprovació">
-          <h3 class="feedback-title">Com ha anat?</h3>
+      <aside class="exercise-feedback" aria-label="Resultat i pistes" data-i18n-aria="exercici.resultatAria">
+        <section class="feedback-card targeta" aria-label="Resultat de la comprovació" data-i18n-aria="exercici.resultatComprovacio">
+          <h3 class="feedback-title" data-i18n="exercici.resultat">Com ha anat?</h3>
           <div id="resultat" aria-live="polite"></div>
         </section>
-        <section class="hint-card targeta" aria-label="Pistes">
-          <h3 class="feedback-title">Les teves pistes</h3>
+        <section class="hint-card targeta" aria-label="Pistes" data-i18n-aria="exercici.pistesAria">
+          <h3 class="feedback-title" data-i18n="exercici.pistesTeves">Les teves pistes</h3>
           <div id="pistes" aria-live="polite"></div>
-          <p class="hint-empty">Quan en demanis una, apareixerà aquí.</p>
+          <p class="hint-empty" data-i18n="exercici.pistesBuides">Quan en demanis una, apareixerà aquí.</p>
         </section>
       </aside>
     </div>
   </main>
 
-  <aside id="mascota" class="mascota" aria-label="Mascota ajudant">
+  <aside id="mascota" class="mascota" aria-label="Mascota ajudant" data-i18n-aria="mascota.aria">
     <div id="mascota-visual" class="mascota-visual" aria-hidden="true">
       <div id="mascota-bafarada" class="mascota-bafarada"></div>
       <svg class="bit-svg mascota-robot" viewBox="0 0 96 96" aria-hidden="true" focusable="false">
@@ -94,7 +97,7 @@
         </g>
       </svg>
     </div>
-    <button id="mascota-toggle" class="mascota-toggle" type="button" aria-label="Amaga Bit" aria-controls="mascota-visual" aria-expanded="true">−</button>
+    <button id="mascota-toggle" class="mascota-toggle" type="button" aria-label="Amaga Bit" data-i18n-aria="mascota.amaga" aria-controls="mascota-visual" aria-expanded="true">−</button>
   </aside>
 
   <script src="js/mascot.js"></script>

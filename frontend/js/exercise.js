@@ -1,5 +1,7 @@
 import { apiFetch } from "./api.js";
 
+const t = window.t;
+
 // Interruptor: true = dades de mentida; false = backend de veritat
 const MOCK = false;
 
@@ -45,6 +47,14 @@ const btnPista = document.getElementById("btn-pista");
 const caixaResultat = document.getElementById("resultat");
 const caixaPistes = document.getElementById("pistes");
 let pistesRestants = 3;
+let exerciciActual = null;
+let resultatActual = null;
+let resultatError = null;
+let comprovant = false;
+let pistesMostrades = [];
+let pistaError = null;
+let pistaCarregant = false;
+let carregaError = false;
 
 // ---------- CRIDES (mock o backend) ----------
 async function carregaExercici() {
@@ -95,55 +105,102 @@ async function demanaPista() {
 }
 
 // ---------- PINTAR ----------
-function mostraResultat(r) {
+function renderResultat() {
+  if (comprovant) {
+    caixaResultat.innerHTML = `<div class="resultat">${esc(t("exercise.checking"))}</div>`;
+    return;
+  }
+  if (resultatError) {
+    caixaResultat.innerHTML = `<div class="resultat ko">${esc(t(resultatError))}</div>`;
+    return;
+  }
+  if (!resultatActual) {
+    caixaResultat.replaceChildren();
+    return;
+  }
+  const r = resultatActual;
   const punts = Array.from({ length: r.tests_total }, (_, i) =>
     `<span class="punt ${i < r.tests_passed ? "ok" : "ko"}"></span>`).join("");
   caixaResultat.innerHTML = r.passed
-    ? `<div class="resultat ok"><strong>🎉 Correcte!</strong> Has superat tots els tests.
+    ? `<div class="resultat ok"><strong>${esc(t("exercise.correct"))}</strong> ${esc(t("exercise.passed"))}
          <div class="punts">${punts}</div></div>`
-    : `<div class="resultat ko"><strong>Encara no.</strong> ${r.tests_passed} de ${r.tests_total} tests superats.
+    : `<div class="resultat ko"><strong>${esc(t("exercise.notYet"))}</strong> ${esc(t("exercise.testsPassed", { ok: r.tests_passed, total: r.tests_total }))}
          ${r.message ? `<br><small>${esc(r.message)}</small>` : ""}
          <div class="punts">${punts}</div>
-         <p>Prova de nou o demana una pista.</p></div>`;
+         <p>${esc(t("exercise.tryAgain"))}</p></div>`;
 }
 
 function actualitzaBotoPista() {
-  btnPista.textContent = pistesRestants <= 0
-    ? "💡 No hi ha més pistes"
-    : `💡 Demanar pista (${pistesRestants} restants)`;
-  btnPista.disabled = pistesRestants <= 0;
+  btnPista.textContent = pistaCarregant
+    ? t("exercise.hintLoading")
+    : pistesRestants <= 0
+    ? t("exercici.sensePistes")
+    : t("exercici.pista", { n: pistesRestants });
+  btnPista.disabled = pistaCarregant || pistesRestants <= 0;
+  btnPista.dataset.hintsRemaining = String(pistesRestants);
+  const estat = t("exercise.hintsRemaining", { n: pistesRestants });
+  document.getElementById("pista-estat").textContent = estat;
+  document.getElementById("pista-llumetes").setAttribute("aria-label", estat);
+}
+
+function renderPistes() {
+  caixaPistes.replaceChildren();
+  pistesMostrades.forEach((pista) => {
+    const element = document.createElement("div");
+    element.className = "pista";
+    const titol = document.createElement("strong");
+    titol.textContent = t("exercise.hintLabel", { n: pista.level });
+    element.append(titol, document.createTextNode(` ${pista.hint}`));
+    caixaPistes.append(element);
+  });
+  if (pistaError) {
+    const error = document.createElement("div");
+    error.className = "pista";
+    error.textContent = t(pistaError);
+    caixaPistes.append(error);
+  }
 }
 
 // ---------- ESDEVENIMENTS ----------
 btnExecutar.addEventListener("click", async () => {
   if (window.Mascota && window.Mascota.estat) window.Mascota.estat("pensant");
   btnExecutar.disabled = true;
-  caixaResultat.innerHTML = `<div class="resultat">Comprovant...</div>`;
+  comprovant = true;
+  resultatActual = null;
+  resultatError = null;
+  renderResultat();
   try {
-    mostraResultat(await executaCodi(codi.value));
+    resultatActual = await executaCodi(codi.value);
+    renderResultat();
     if (window.Mascota && window.Mascota.estat) window.Mascota.estat(caixaResultat.querySelector(".resultat.ok") ? "content" : "animant");
   } catch (error) {
     console.error(error);
-    caixaResultat.innerHTML = `<div class="resultat ko">No s'ha pogut comprovar el codi. Torna-ho a provar.</div>`;
+    resultatError = "exercise.errorCheck";
     if (window.Mascota && window.Mascota.estat) window.Mascota.estat("repos");
+  } finally {
+    comprovant = false;
+    renderResultat();
+    btnExecutar.disabled = false;
   }
-  btnExecutar.disabled = false;
 });
 
 btnPista.addEventListener("click", async () => {
   if (window.Mascota && window.Mascota.estat) window.Mascota.estat("pista");
-  btnPista.disabled = true;
+  pistaCarregant = true;
+  pistaError = null;
+  actualitzaBotoPista();
   try {
     const r = await demanaPista();
     pistesRestants = r.hints_remaining;
-    caixaPistes.insertAdjacentHTML("beforeend",
-      `<div class="pista"><strong>Pista ${r.level}:</strong> ${esc(r.hint)}</div>`);
+    pistesMostrades.push({ level: r.level, hint: r.hint });
   } catch (error) {
     console.error(error);
-    caixaPistes.insertAdjacentHTML("beforeend",
-      `<div class="pista">${error.status === 409 ? esc(error.message) : "No s'ha pogut obtenir la pista."}</div>`);
+    pistaError = error.status === 409 ? "exercise.hintLimit" : "exercise.errorHint";
+  } finally {
+    pistaCarregant = false;
+    renderPistes();
+    actualitzaBotoPista();
   }
-  actualitzaBotoPista();
 });
 
 // La tecla Tab escriu 4 espais dins l'editor (important per a Python)
@@ -154,15 +211,12 @@ codi.addEventListener("keydown", (e) => {
   }
 });
 
-document.getElementById("btn-sortir").onclick = () => {
-  localStorage.clear();
-  location.href = "index.html";
-};
-
 // ---------- INICI ----------
 (async function iniciar() {
   try {
     const ex = await carregaExercici();
+    exerciciActual = ex;
+    carregaError = false;
     document.getElementById("concepte").textContent = ex.concept || "";
     document.getElementById("titol").textContent = ex.title;
     document.getElementById("descripcio").textContent = ex.description;
@@ -170,6 +224,22 @@ document.getElementById("btn-sortir").onclick = () => {
     actualitzaBotoPista();
   } catch (error) {
     console.error(error);
-    document.getElementById("titol").textContent = "No s'ha pogut carregar l'exercici.";
+    carregaError = true;
+    document.getElementById("titol").textContent = t("exercise.errorLoad");
   }
 })();
+
+document.addEventListener("idioma-canviat", () => {
+  if (resultatActual || resultatError || comprovant) renderResultat();
+  if (pistesMostrades.length || pistaError) renderPistes();
+  if (exerciciActual) {
+    document.getElementById("titol").textContent = exerciciActual.title;
+    document.getElementById("descripcio").textContent = exerciciActual.description;
+    document.getElementById("concepte").textContent = exerciciActual.concept || "";
+  } else if (carregaError) {
+    document.getElementById("titol").textContent = t("exercise.errorLoad");
+  } else {
+    document.getElementById("titol").textContent = t("exercise.loading");
+  }
+  actualitzaBotoPista();
+});

@@ -2,7 +2,7 @@
 // Cada text té 3 versions, en aquest ordre: [català, castellà, anglès].
 // Per afegir un text nou: posa'l aquí i fes-lo servir amb t("clau") o data-i18n="clau".
 (function () {
-  const CLAU = "idioma";
+  const CLAU = "lang";
   const IDIOMES = { ca: "Català", es: "Español", en: "English" };
   const ORDRE = { ca: 0, es: 1, en: 2 };
 
@@ -79,6 +79,193 @@
     "teacher.capError": ["Cap error registrat.", "Ningún error registrado.", "No errors recorded."],
     "teacher.errCarrega": ["No es poden carregar les dades.", "No se pueden cargar los datos.", "Could not load the data."],
 
+    // ---------- Interfície estàtica del repte ----------
+    "exercici.teuCodi": ["El teu codi", "Tu código", "Your code"],
+    "exercici.resultat": ["Com ha anat?", "¿Cómo ha ido?", "How did it go?"],
+    "exercici.pistesTeves": ["Les teves pistes", "Tus pistas", "Your hints"],
+    "exercici.pistesBuides": ["Quan en demanis una, apareixerà aquí.", "Cuando pidas una, aparecerá aquí.", "When you ask for one, it will appear here."],
+    "exercici.pistesDisponibles": ["3 de 3 pistes disponibles", "3 de 3 pistas disponibles", "3 of 3 hints available"],
+    "exercici.editor": ["Editor de codi", "Editor de código", "Code editor"],
+    "exercici.resultatAria": ["Resultat i pistes", "Resultado y pistas", "Result and hints"],
+    "exercici.resultatComprovacio": ["Resultat de la comprovació", "Resultado de la comprobación", "Check result"],
+    "exercici.pistesAria": ["Pistes", "Pistas", "Hints"],
+    "mascota.aria": ["Mascota ajudant", "Mascota ayudante", "Helper mascot"],
+    "mascota.amaga": ["Amaga Bit", "Oculta a Bit", "Hide Bit"],
+    "mascota.mostra": ["Mostra Bit", "Muestra a Bit", "Show Bit"],
+
+    // ---------- Interfície estàtica del dashboard ----------
+    "teacher.lectura": ["Lectura de classe", "Lectura de clase", "Class overview"],
+    "teacher.enDirecte": ["En directe", "En directo", "Live"],
+    "teacher.actualitzat": ["Actualitzat", "Actualizado", "Updated"],
+    "teacher.visio": ["VISIÓ DE CLASSE", "VISIÓN DE CLASE", "CLASS OVERVIEW"],
+    "teacher.copDull": ["Un cop d'ull a la classe", "Un vistazo a la clase", "Class at a glance"],
+    "teacher.heroCopy": ["Qui necessita suport, a qui pots empènyer més i què convé reexplicar demà.", "Quién necesita apoyo, a quién puedes impulsar más y qué conviene volver a explicar mañana.", "Who needs support, who is ready for more, and what may be worth revisiting tomorrow."],
+    "teacher.heroNote": ["Dades per orientar-te. Les decisions són teves.", "Datos para orientarte. Las decisiones son tuyas.", "Data to guide you. The decisions are yours."],
+    "teacher.pols": ["POLS DE L'AULA", "PULSO DEL AULA", "CLASS PULSE"],
+    "teacher.classeDades": ["La classe en dades", "La clase en datos", "Class data"],
+    "teacher.resumCaption": ["Resum dels exercicis i intents", "Resumen de ejercicios e intentos", "Summary of exercises and attempts"],
+    "teacher.progresTema": ["Progrés per tema", "Progreso por tema", "Progress by topic"],
+    "teacher.suggerimentBadge": ["✦ Suggeriment IA · tu decideixes", "✦ Sugerencia IA · tú decides", "✦ AI suggestion · you decide"],
+    "teacher.regenerar": ["↻ Regenerar", "↻ Regenerar", "↻ Regenerate"],
+    "teacher.patrons": ["LECTURA DE PATRONS", "LECTURA DE PATRONES", "PATTERN INSIGHTS"],
+    "teacher.suggeriment": ["Suggeriment de la IA", "Sugerencia de la IA", "AI suggestion"],
+    "teacher.evidenciesAria": ["Evidències del suggeriment", "Evidencias de la sugerencia", "Suggestion evidence"],
+    "teacher.evidencies": ["Evidències", "Evidencias", "Evidence"],
+    "teacher.acompanyament": ["ACOMPANYAMENT", "ACOMPAÑAMIENTO", "STUDENT SUPPORT"],
+    "teacher.suportAdequat": ["Cada alumne, el suport adequat", "Cada alumno, el apoyo adecuado", "The right support for each student"],
+    "teacher.obrirTargeta": ["Obre una targeta per veure'n el diagnòstic", "Abre una tarjeta para ver su diagnóstico", "Open a card to view a student's diagnosis"],
+    "teacher.necessitenSuport": ["Necessiten suport", "Necesitan apoyo", "Need support"],
+    "teacher.enProgres": ["En progrés", "En progreso", "Making progress"],
+    "teacher.preparatsRepte": ["Preparats per més repte", "Preparados para más retos", "Ready for more challenge"],
+    "teacher.patronsCompartits": ["PATRONS COMPARTITS", "PATRONES COMPARTIDOS", "SHARED PATTERNS"],
+    "teacher.mapaProgres": ["Mapa de progrés", "Mapa de progreso", "Progress map"],
+    "teacher.llegendaAria": ["Llegenda d'estats", "Leyenda de estados", "Status legend"],
+    "teacher.fet": ["Fet", "Hecho", "Done"],
+    "teacher.enCurs": ["En curs", "En curso", "In progress"],
+    "teacher.encallat": ["Encallat", "Atascado", "Stuck"],
+    "teacher.pendent": ["Pendent", "Pendiente", "Pending"],
+    "teacher.mapaCaption": ["Selecciona una cel·la per obrir el diagnòstic de l'alumne.", "Selecciona una celda para abrir el diagnóstico del alumno.", "Select a cell to open the student's diagnosis."],
+    "teacher.encallaClasse": ["ON S'ENCALLA LA CLASSE", "DÓNDE SE ATASCA LA CLASE", "WHERE THE CLASS GETS STUCK"],
+    "teacher.distribucioErrors": ["Distribució d'errors", "Distribución de errores", "Error distribution"],
+    "teacher.perDema": ["PER FER DEMÀ", "PARA MAÑANA", "FOR TOMORROW"],
+    "teacher.alertesClasse": ["Alertes de la classe", "Alertas de la clase", "Class alerts"],
+    "teacher.tancaDiagnosi": ["Tanca el diagnòstic", "Cerrar el diagnóstico", "Close diagnosis"],
+    "teacher.lecturaIndividual": ["LECTURA INDIVIDUAL", "LECTURA INDIVIDUAL", "INDIVIDUAL OVERVIEW"],
+    "teacher.diagnosiAlumne": ["Diagnòstic de l'alumne", "Diagnóstico del alumno", "Student diagnosis"],
+    "teacher.historialIntents": ["Historial d'intents", "Historial de intentos", "Attempt history"],
+
+    // ---------- Missatges dinàmics ----------
+    "student.progress": ["{fets} de {total} exercicis fets", "{fets} de {total} ejercicios hechos", "{fets} of {total} exercises done"],
+    "student.groupProgress": ["{fets}/{total} fets", "{fets}/{total} hechos", "{fets}/{total} done"],
+    "student.attempts": ["{n} intents", "{n} intentos", "{n} attempts"],
+    "student.errorLoad": ["No s'han pogut carregar els exercicis.", "No se han podido cargar los ejercicios.", "Could not load the exercises."],
+    "exercise.loading": ["Carregant...", "Cargando...", "Loading..."],
+    "exercise.checking": ["Comprovant...", "Comprobando...", "Checking..."],
+    "exercise.correct": ["🎉 Correcte!", "🎉 ¡Correcto!", "🎉 Correct!"],
+    "exercise.passed": ["Has superat tots els tests.", "Has superado todos los tests.", "You passed all the tests."],
+    "exercise.notYet": ["Encara no.", "Todavía no.", "Not yet."],
+    "exercise.testsPassed": ["{ok} de {total} tests superats.", "{ok} de {total} tests superados.", "{ok} of {total} tests passed."],
+    "exercise.tryAgain": ["Prova de nou o demana una pista.", "Prueba de nuevo o pide una pista.", "Try again or ask for a hint."],
+    "exercise.errorCheck": ["No s'ha pogut comprovar el codi. Torna-ho a provar.", "No se ha podido comprobar el código. Vuelve a intentarlo.", "Could not check the code. Please try again."],
+    "exercise.hintLabel": ["Pista {n}:", "Pista {n}:", "Hint {n}:"],
+    "exercise.askHint": ["💡 Demanar pista", "💡 Pedir pista", "💡 Ask for a hint"],
+    "exercise.hintLoading": ["Obtenint pista...", "Obteniendo pista...", "Getting hint..."],
+    "exercise.hintsRemaining": ["{n} de 3 pistes disponibles", "{n} de 3 pistas disponibles", "{n} of 3 hints available"],
+    "exercise.hintLimit": ["Ja has utilitzat totes les pistes d'aquest exercici.", "Ya has utilizado todas las pistas de este ejercicio.", "You have used all the hints for this exercise."],
+    "exercise.errorHint": ["No s'ha pogut obtenir la pista.", "No se ha podido obtener la pista.", "Could not get the hint."],
+    "exercise.errorLoad": ["No s'ha pogut carregar l'exercici.", "No se ha podido cargar el ejercicio.", "Could not load the exercise."],
+    "student.status.done": ["Fet", "Hecho", "Done"],
+    "student.status.in_progress": ["En curs", "En curso", "In progress"],
+    "student.status.stuck": ["Encallat", "Atascado", "Stuck"],
+    "student.status.pending": ["Pendent", "Pendiente", "Pending"],
+    "concept.condicionals": ["Condicionals", "Condicionales", "Conditionals"],
+    "concept.condicions": ["Condicions", "Condiciones", "Conditions"],
+    "concept.bucles": ["Bucles", "Bucles", "Loops"],
+    "concept.variables": ["Variables", "Variables", "Variables"],
+    "concept.llistes": ["Llistes", "Listas", "Lists"],
+    "concept.algoritmes": ["Algoritmes", "Algoritmos", "Algorithms"],
+    "mascot.repos.1": ["Pas a pas, ho tens.", "Paso a paso, lo tienes.", "One step at a time, you've got this."],
+    "mascot.repos.2": ["Respira i torna-ho a mirar.", "Respira y vuelve a mirarlo.", "Take a breath and look again."],
+    "mascot.repos.3": ["Tu marques el teu ritme.", "Tú marcas tu ritmo.", "You set your own pace."],
+    "mascot.pensant.1": ["Dona't un moment.", "Tómate un momento.", "Take a moment."],
+    "mascot.pensant.2": ["Cada intent t'ensenya.", "Cada intento te enseña.", "Every attempt teaches you something."],
+    "mascot.content.1": ["Ho has aconseguit!", "¡Lo has conseguido!", "You did it!"],
+    "mascot.content.2": ["Molt bona feina!", "¡Muy buen trabajo!", "Great work!"],
+    "mascot.animant.1": ["Pots provar-ho de nou.", "Puedes intentarlo de nuevo.", "You can try again."],
+    "mascot.animant.2": ["Una passa cada vegada.", "Un paso cada vez.", "One step at a time."],
+    "mascot.pista.1": ["Una pista canvia la perspectiva.", "Una pista cambia la perspectiva.", "A hint can change your perspective."],
+    "mascot.pista.2": ["Mira-ho amb calma.", "Míralo con calma.", "Take your time and look closely."],
+
+    // ---------- Configuració i perfil ----------
+    "cfg.title": ["Configuració i perfil", "Configuración y perfil", "Settings and profile"],
+    "cfg.close": ["Tanca la configuració", "Cerrar configuración", "Close settings"],
+    "cfg.usuari": ["Usuari", "Usuario", "User"],
+    "cfg.noName": ["Usuari", "Usuario", "User"],
+    "cfg.roleUnknown": ["Sessió iniciada", "Sesión iniciada", "Signed in"],
+    "cfg.usuariAria": ["Dades de perfil", "Datos del perfil", "Profile details"],
+    "cfg.idiomaAria": ["Selecciona l'idioma de la interfície", "Selecciona el idioma de la interfaz", "Select the interface language"],
+    "cfg.sortir": ["Tancar sessió", "Cerrar sesión", "Log out"],
+
+    // ---------- Dashboard dinàmic ----------
+    "teacher.loading": ["Carregant dades…", "Cargando datos…", "Loading data…"],
+    "teacher.unavailable": ["No disponible", "No disponible", "Unavailable"],
+    "teacher.kpiSuccess": ["Èxit de la classe", "Éxito de la clase", "Class success"],
+    "teacher.kpiSuccessNote": ["Mitjana de l'èxit per exercici", "Media del éxito por ejercicio", "Average success by exercise"],
+    "teacher.kpiStuck": ["Alumnes encallats", "Alumnos atascados", "Students stuck"],
+    "teacher.kpiStuckNote": ["Amb algun exercici marcat com a encallat", "Con algún ejercicio marcado como atascado", "With at least one exercise marked as stuck"],
+    "teacher.kpiHardest": ["Exercici més difícil", "Ejercicio más difícil", "Hardest exercise"],
+    "teacher.kpiNoAttempts": ["Sense intents", "Sin intentos", "No attempts"],
+    "teacher.exerciseNumber": ["Exercici {n}", "Ejercicio {n}", "Exercise {n}"],
+    "teacher.kpiHardestNote": ["Segons el progrés registrat", "Según el progreso registrado", "Based on recorded progress"],
+    "teacher.kpiAttempts": ["Intents totals", "Intentos totales", "Total attempts"],
+    "teacher.kpiAttemptsNote": ["Suma d'intents de tots els exercicis", "Suma de intentos de todos los ejercicios", "Total attempts across exercises"],
+    "teacher.errorKpis": ["No s'han pogut actualitzar els indicadors.", "No se han podido actualizar los indicadores.", "Could not update the metrics."],
+    "teacher.errorConcepts": ["No s'ha pogut carregar el progrés per tema.", "No se ha podido cargar el progreso por tema.", "Could not load progress by topic."],
+    "teacher.noConcepts": ["Encara no hi ha dades per tema.", "Todavía no hay datos por tema.", "There is no topic data yet."],
+    "teacher.percentComplete": ["{name}: {n}% completat", "{name}: {n}% completado", "{name}: {n}% complete"],
+    "teacher.student": ["Alumne", "Alumno", "Student"],
+    "teacher.studentNumber": ["Alumne {n}", "Alumno {n}", "Student {n}"],
+    "teacher.doneCount": ["{n} exercicis fets", "{n} ejercicios hechos", "{n} exercises done"],
+    "teacher.stuckCount": ["{n} exercicis encallats", "{n} ejercicios atascados", "{n} exercises stuck"],
+    "teacher.averageAttempts": ["Mitjana de {n} intents", "Media de {n} intentos", "Average of {n} attempts"],
+    "teacher.averageHints": ["Mitjana de {n} pistes", "Media de {n} pistas", "Average of {n} hints"],
+    "teacher.inProgressCount": ["{n} en curs", "{n} en curso", "{n} in progress"],
+    "teacher.errorBlock": ["No s'ha pogut carregar aquest bloc.", "No se ha podido cargar este bloque.", "Could not load this section."],
+    "teacher.noStuckStudents": ["Cap alumne encallat ara mateix.", "Ningún alumno atascado por ahora.", "No students are stuck right now."],
+    "teacher.noSegmentStudents": ["Encara no hi ha alumnes en aquest grup.", "Todavía no hay alumnos en este grupo.", "There are no students in this group yet."],
+    "teacher.everyoneProgress": ["Tothom avança al seu ritme.", "Todos avanzan a su ritmo.", "Everyone is making progress at their own pace."],
+    "teacher.studentProgress": ["{done} exercicis fets · {stuck} encallats", "{done} ejercicios hechos · {stuck} atascados", "{done} exercises done · {stuck} stuck"],
+    "teacher.exerciseFallback": ["Exercici {n}", "Ejercicio {n}", "Exercise {n}"],
+    "teacher.errorHeatmap": ["No s'ha pogut carregar el mapa d'alumnes i exercicis.", "No se ha podido cargar el mapa de alumnos y ejercicios.", "Could not load the student and exercise map."],
+    "teacher.noStudents": ["Encara no hi ha alumnes ni dades per mostrar.", "Todavía no hay alumnos ni datos para mostrar.", "There are no students or data to show yet."],
+    "teacher.noExercises": ["Encara no hi ha exercicis per mostrar.", "Todavía no hay ejercicios para mostrar.", "There are no exercises to show yet."],
+    "teacher.noConceptsFallback": ["Els temes no estan disponibles; es mostren els exercicis per identificador.", "Los temas no están disponibles; se muestran los ejercicios por identificador.", "Topics are unavailable; exercises are shown by ID."],
+    "teacher.mapCaption": ["Mapa d'estats dels alumnes per exercici", "Mapa de estados de los alumnos por ejercicio", "Student status map by exercise"],
+    "teacher.exercise": ["Exercici", "Ejercicio", "Exercise"],
+    "teacher.error": ["error", "error", "error"],
+    "teacher.lastError": ["Últim error: {error}", "Último error: {error}", "Last error: {error}"],
+    "teacher.cellLabel": ["{student}, {exercise}: {status}, {attempts} intents, {hints} pistes{error}", "{student}, {exercise}: {status}, {attempts} intentos, {hints} pistas{error}", "{student}, {exercise}: {status}, {attempts} attempts, {hints} hints{error}"],
+    "teacher.errorDistribution": ["No s'ha pogut carregar la distribució d'errors.", "No se ha podido cargar la distribución de errores.", "Could not load the error distribution."],
+    "teacher.noErrors": ["Cap error registrat ara mateix.", "Ningún error registrado por ahora.", "No errors recorded right now."],
+    "teacher.errorExercise": ["Exercici {n}", "Ejercicio {n}", "Exercise {n}"],
+    "teacher.mostFrequent": ["{error} · més freqüent", "{error} · más frecuente", "{error} · most frequent"],
+    "teacher.errorAlerts": ["No s'han pogut carregar les alertes.", "No se han podido cargar las alertas.", "Could not load alerts."],
+    "teacher.noAlerts": ["Cap alerta ara mateix.", "Ninguna alerta por ahora.", "No alerts right now."],
+    "teacher.alertMessage": ["{affected} de {total} alumnes: {error} a {exercise}", "{affected} de {total} alumnos: {error} en {exercise}", "{affected} of {total} students: {error} in {exercise}"],
+    "teacher.errorPrefix": ["Error: {error}", "Error: {error}", "Error: {error}"],
+    "teacher.studentsCount": ["{affected} de {total} alumnes", "{affected} de {total} alumnos", "{affected} of {total} students"],
+    "teacher.noEvidence": ["Sense evidències addicionals.", "Sin evidencias adicionales.", "No additional evidence."],
+    "teacher.noInsight": ["No hi ha cap lectura de classe disponible.", "No hay ninguna lectura de clase disponible.", "No class insight is available."],
+    "teacher.suggestedActivity": ["Activitat suggerida", "Actividad sugerida", "Suggested activity"],
+    "teacher.basedOnAttempts": ["Basat en {n} intents", "Basado en {n} intentos", "Based on {n} attempts"],
+    "teacher.generated": ["Generat {date}", "Generado {date}", "Generated {date}"],
+    "teacher.errorAi": ["La IA no està disponible ara mateix", "La IA no está disponible ahora mismo", "AI is not available right now"],
+    "teacher.noEvidenceAvailable": ["Evidències no disponibles", "Evidencias no disponibles", "Evidence unavailable"],
+    "teacher.dashboardContinues": ["El dashboard continua funcionant amb les dades de classe.", "El panel sigue funcionando con los datos de clase.", "The dashboard continues to work with class data."],
+    "teacher.noAttempts": ["Encara no hi ha intents registrats.", "Todavía no hay intentos registrados.", "No attempts have been recorded yet."],
+    "teacher.attemptCount": ["{n} intents registrats{complete}", "{n} intentos registrados{complete}", "{n} attempts recorded{complete}"],
+    "teacher.exerciseComplete": [" · exercici completat", " · ejercicio completado", " · exercise completed"],
+    "teacher.hintsUsed": ["{n} pistes utilitzades", "{n} pistas utilizadas", "{n} hints used"],
+    "teacher.attempt": ["Intent {n} · {status}", "Intento {n} · {status}", "Attempt {n} · {status}"],
+    "teacher.passed": ["Passa", "Superado", "Passed"],
+    "teacher.failed": ["Encara falla", "Todavía falla", "Still failing"],
+    "teacher.diagnosisUnavailable": ["Diagnòstic IA no disponible.", "Diagnóstico IA no disponible.", "AI diagnosis unavailable."],
+    "teacher.aiSuggestion": ["✦ Suggeriment IA", "✦ Sugerencia IA", "✦ AI suggestion"],
+    "teacher.pattern.repeat": ["Repeteix el mateix error", "Repite el mismo error", "Repeats the same error"],
+    "teacher.pattern.changes": ["Canvia d'error", "Cambia de error", "Changes error"],
+    "teacher.pattern.progress": ["Progressa", "Progresa", "Making progress"],
+    "teacher.patternObserved": ["Patró observat", "Patrón observado", "Observed pattern"],
+    "teacher.suggestedFocus": ["Focus suggerit: {text}", "Enfoque sugerido: {text}", "Suggested focus: {text}"],
+    "teacher.question": ["Pregunta per fer-li: {text}", "Pregunta para hacerle: {text}", "Question to ask: {text}"],
+    "teacher.studentSummary": ["Resum d'activitat de l'alumne", "Resumen de actividad del alumno", "Student activity summary"],
+    "teacher.invalidOverview": ["Resposta d'overview invàlida", "Respuesta de overview no válida", "Invalid overview response"],
+    "teacher.invalidStudents": ["Resposta d'alumnes invàlida", "Respuesta de alumnos no válida", "Invalid students response"],
+    "teacher.invalidErrors": ["Resposta d'errors invàlida", "Respuesta de errores no válida", "Invalid errors response"],
+    "teacher.invalidAlerts": ["Resposta d'alertes invàlida", "Respuesta de alertas no válida", "Invalid alerts response"],
+    "teacher.invalidSegments": ["Resposta de segments invàlida", "Respuesta de segmentos no válida", "Invalid segments response"],
+    "teacher.invalidAi": ["Resposta d'IA invàlida", "Respuesta de IA no válida", "Invalid AI response"],
+    "teacher.invalidDiagnosis": ["Diagnòstic no disponible", "Diagnóstico no disponible", "Diagnosis unavailable"],
+
     // ---------- Menú de configuració ----------
     "cfg.boto": ["Configuració", "Configuración", "Settings"],
     "cfg.rol.student": ["Alumne", "Alumno", "Student"],
@@ -95,36 +282,42 @@
     "cfg.pistesAjuda": ["Si està activat, després d'un intent fallit es mostra la pista següent.", "Si está activado, tras un intento fallido se muestra la siguiente pista.", "When on, the next hint is shown after a failed attempt."],
     "cfg.refresc": ["Refresc automàtic del panell (5 s)", "Actualización automática del panel (5 s)", "Auto-refresh dashboard (5 s)"],
     "cfg.animacions": ["Reduir animacions", "Reducir animaciones", "Reduce animations"],
-    "cfg.sortir": ["⎋ Tancar sessió", "⎋ Cerrar sesión", "⎋ Log out"],
   };
 
-  function llegeix() { try { return localStorage.getItem(CLAU); } catch (e) { return null; } }
+  function llegeix(clau) { try { return localStorage.getItem(clau); } catch (e) { return null; } }
   function desa(valor) { try { localStorage.setItem(CLAU, valor); } catch (e) {} }
 
-  let lang = llegeix();
-  if (!(lang in ORDRE)) lang = "ca";
+  let lang = llegeix(CLAU) || llegeix("idioma");
+  if (!Object.prototype.hasOwnProperty.call(ORDRE, lang)) lang = "ca";
+  desa(lang);
   document.documentElement.lang = lang;
 
   // Torna el text en l'idioma actual; {nom} es substitueix pels valors de "params"
   function t(clau, params) {
-    const entrada = D[clau];
+    const entrada = Object.prototype.hasOwnProperty.call(D, clau) ? D[clau] : null;
     let text = entrada ? (entrada[ORDRE[lang]] || entrada[0]) : clau;
-    if (params) text = text.replace(/\{(\w+)\}/g, (m, k) => (k in params ? params[k] : m));
+    if (params) text = text.replace(/\{(\w+)\}/g, (m, k) => (Object.prototype.hasOwnProperty.call(params, k) ? params[k] : m));
     return text;
   }
 
-  // Tradueix els elements marcats amb data-i18n (text), data-i18n-html, data-i18n-ph, data-i18n-aria, data-i18n-title
+  // Tradueix els elements marcats amb data-i18n i els seus atributs associats.
   function aplica(arrel) {
     arrel = arrel || document;
-    arrel.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
-    arrel.querySelectorAll("[data-i18n-html]").forEach((el) => { el.innerHTML = t(el.dataset.i18nHtml); });
-    arrel.querySelectorAll("[data-i18n-ph]").forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
-    arrel.querySelectorAll("[data-i18n-aria]").forEach((el) => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
-    arrel.querySelectorAll("[data-i18n-title]").forEach((el) => { el.title = t(el.dataset.i18nTitle); });
+    const elements = (selector) => [
+      ...(arrel.matches && arrel.matches(selector) ? [arrel] : []),
+      ...arrel.querySelectorAll(selector),
+    ];
+    elements("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    elements("[data-i18n-html]").forEach((el) => { el.innerHTML = t(el.dataset.i18nHtml); });
+    elements("[data-i18n-placeholder], [data-i18n-ph]").forEach((el) => {
+      el.placeholder = t(el.dataset.i18nPlaceholder || el.dataset.i18nPh);
+    });
+    elements("[data-i18n-aria]").forEach((el) => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
+    elements("[data-i18n-title]").forEach((el) => { el.title = t(el.dataset.i18nTitle); });
   }
 
   function canvia(nou) {
-    if (!(nou in ORDRE) || nou === lang) return;
+    if (!Object.prototype.hasOwnProperty.call(ORDRE, nou) || nou === lang) return;
     lang = nou;
     desa(lang);
     document.documentElement.lang = lang;
@@ -132,25 +325,105 @@
     document.dispatchEvent(new CustomEvent("idioma-canviat", { detail: { lang: lang } }));
   }
 
+  function creaModalConfiguracio() {
+    const fons = document.createElement("div");
+    fons.className = "settings-backdrop";
+    fons.id = "modal-configuracio";
+    fons.hidden = true;
+    fons.innerHTML = `
+      <section class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" tabindex="-1">
+        <header class="settings-modal-header">
+          <h2 id="settings-title" data-i18n="cfg.title">Configuració i perfil</h2>
+          <button class="settings-close" type="button" aria-label="Tanca la configuració" data-i18n-aria="cfg.close">×</button>
+        </header>
+        <div class="settings-profile" data-i18n-aria="cfg.usuariAria">
+          <p class="settings-user-name"></p>
+          <span class="settings-user-role"></span>
+        </div>
+        <div class="settings-language">
+          <label for="settings-language" data-i18n="cfg.idioma">Idioma</label>
+          <select id="settings-language" class="settings-language-select" aria-label="Selecciona l'idioma de la interfície" data-i18n-aria="cfg.idiomaAria"></select>
+        </div>
+        <button class="settings-logout" type="button" data-i18n="cfg.sortir">Tancar sessió</button>
+      </section>`;
+    document.body.append(fons);
+
+    const modal = fons.querySelector(".settings-modal");
+    const selector = fons.querySelector("#settings-language");
+    const perfil = fons.querySelector(".settings-profile");
+    const botoSortir = fons.querySelector(".settings-logout");
+    const botoTancar = fons.querySelector(".settings-close");
+    let focusPrevi = null;
+
+    Object.entries(IDIOMES).forEach(([codi, nom]) => {
+      const opcio = document.createElement("option");
+      opcio.value = codi;
+      opcio.textContent = nom;
+      selector.append(opcio);
+    });
+
+    function actualitzaPerfil() {
+      let role = llegeix("role");
+      const ruta = location.pathname.toLowerCase();
+      if (!role && ruta.endsWith("teacher.html")) role = "teacher";
+      if (!role && (ruta.endsWith("student.html") || ruta.endsWith("exercise.html"))) role = "student";
+      const autenticat = Boolean(llegeix("token") || llegeix("role") || role);
+      perfil.hidden = !autenticat;
+      botoSortir.hidden = !autenticat;
+      if (!autenticat) return;
+      const nom = llegeix("full_name") || llegeix("username") || llegeix("user") || t("cfg.noName");
+      fons.querySelector(".settings-user-name").textContent = nom;
+      fons.querySelector(".settings-user-role").textContent = t(`cfg.rol.${role}`) === `cfg.rol.${role}`
+        ? t("cfg.roleUnknown")
+        : t(`cfg.rol.${role}`);
+    }
+
+    function tanca() {
+      if (fons.hidden) return;
+      fons.hidden = true;
+      document.body.classList.remove("settings-open");
+      if (focusPrevi instanceof HTMLElement) focusPrevi.focus();
+    }
+
+    document.querySelectorAll(".btn-configuracio").forEach((boto) => {
+      boto.addEventListener("click", () => {
+        focusPrevi = boto;
+        actualitzaPerfil();
+        selector.value = lang;
+        fons.hidden = false;
+        document.body.classList.add("settings-open");
+        aplica(fons);
+        botoTancar.focus();
+      });
+    });
+    botoTancar.addEventListener("click", tanca);
+    fons.addEventListener("click", (event) => {
+      if (event.target === fons) tanca();
+    });
+    selector.addEventListener("change", () => canvia(selector.value));
+    botoSortir.addEventListener("click", () => {
+      const preferencia = llegeix(CLAU);
+      try {
+        localStorage.clear();
+        if (preferencia) localStorage.setItem(CLAU, preferencia);
+      } catch (e) {}
+      location.href = "index.html";
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !fons.hidden) tanca();
+    });
+    document.addEventListener("idioma-canviat", () => {
+      selector.value = lang;
+      actualitzaPerfil();
+    });
+  }
+
   window.t = t;
   window.i18n = { t: t, aplica: aplica, canvia: canvia, IDIOMES: IDIOMES, get lang() { return lang; } };
 
   document.addEventListener("DOMContentLoaded", function () {
     aplica(document);
-    // Selector petit d'idioma per a la pantalla de login (no hi ha menú de configuració)
-    const lloc = document.getElementById("idioma-login");
-    if (lloc) {
-      const sel = document.createElement("select");
-      sel.className = "select-idioma";
-      sel.setAttribute("aria-label", "Idioma / Language");
-      Object.keys(IDIOMES).forEach(function (codi) {
-        const o = document.createElement("option");
-        o.value = codi; o.textContent = IDIOMES[codi];
-        sel.appendChild(o);
-      });
-      sel.value = lang;
-      sel.addEventListener("change", function () { canvia(sel.value); });
-      lloc.appendChild(sel);
-    }
+    creaModalConfiguracio();
+    document.dispatchEvent(new CustomEvent("idioma-canviat", { detail: { lang: lang, initial: true } }));
   });
 })();

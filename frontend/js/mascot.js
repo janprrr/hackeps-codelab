@@ -4,11 +4,11 @@
   const NOM_MASCOTA = "Bit";
   const estats = ["repos", "pensant", "content", "animant", "pista"];
   const missatges = {
-    repos: ["Pas a pas, ho tens.", "Respira i torna-ho a mirar.", "Tu marques el teu ritme."],
-    pensant: ["Dona't un moment.", "Cada intent t'ensenya."],
-    content: ["Ho has aconseguit!", "Molt bona feina!"],
-    animant: ["Pots provar-ho de nou.", "Una passa cada vegada."],
-    pista: ["Una pista canvia la perspectiva.", "Mira-ho amb calma."]
+    repos: ["mascot.repos.1", "mascot.repos.2", "mascot.repos.3"],
+    pensant: ["mascot.pensant.1", "mascot.pensant.2"],
+    content: ["mascot.content.1", "mascot.content.2"],
+    animant: ["mascot.animant.1", "mascot.animant.2"],
+    pista: ["mascot.pista.1", "mascot.pista.2"]
   };
   const durades = { content: 2000, animant: 1500, pista: 3000 };
   const tempsEntreDesplaçaments = 2000;
@@ -22,6 +22,7 @@
   let tempsInactivitat;
   let tempsBafarada;
   let darreraBafarada = 0;
+  let clauBafarada = null;
   let darrerDesplaçament = -Infinity;
   let animacióDesplaçament;
   let desplaçamentEnCua;
@@ -32,7 +33,8 @@
     const opcions = missatges[estat];
     if (!bafarada || !opcions || ara - darreraBafarada < 6000) return;
     darreraBafarada = ara;
-    bafarada.textContent = opcions[Math.floor(Math.random() * opcions.length)];
+    clauBafarada = opcions[Math.floor(Math.random() * opcions.length)];
+    bafarada.textContent = window.t ? window.t(clauBafarada) : clauBafarada;
     bafarada.classList.add("is-visible");
     clearTimeout(tempsBafarada);
     tempsBafarada = setTimeout(() => bafarada.classList.remove("is-visible"), 3600);
@@ -278,13 +280,15 @@
     if (!botoPista || !llumetes) return;
     const text = botoPista.textContent || "";
     const coincidencia = text.match(/(\d+)\s+restants?/i);
-    const restants = text.includes("No hi ha més pistes") ? 0 : coincidencia ? Number(coincidencia[1]) : null;
+    const restants = Number.isFinite(Number(botoPista.dataset.hintsRemaining))
+      ? Number(botoPista.dataset.hintsRemaining)
+      : text.includes("No hi ha més pistes") ? 0 : coincidencia ? Number(coincidencia[1]) : null;
     if (restants === null || !Number.isFinite(restants)) return;
     const disponibles = Math.max(0, Math.min(3, restants));
     llumetes.querySelectorAll(".pista-llums i").forEach((llum, index) => {
       llum.classList.toggle("pista-usada", index >= disponibles);
     });
-    const etiqueta = `${disponibles} de 3 pistes disponibles`;
+    const etiqueta = window.t ? window.t("exercise.hintsRemaining", { n: disponibles }) : `${disponibles} de 3 pistes disponibles`;
     llumetes.setAttribute("aria-label", etiqueta);
     const textAccessible = document.getElementById("pista-estat");
     if (textAccessible) textAccessible.textContent = etiqueta;
@@ -295,7 +299,7 @@
     contenidor.classList.toggle("mascota-amagada", amaga);
     if (amaga) aturaDesplaçament();
     botó.textContent = amaga ? "+" : "−";
-    botó.setAttribute("aria-label", amaga ? `Mostra ${NOM_MASCOTA}` : `Amaga ${NOM_MASCOTA}`);
+    botó.setAttribute("aria-label", window.t ? window.t(amaga ? "mascota.mostra" : "mascota.amaga") : `${amaga ? "Mostra" : "Amaga"} ${NOM_MASCOTA}`);
     botó.setAttribute("aria-expanded", String(!amaga));
     try {
       localStorage.setItem("socra-bit-amagada", String(amaga));
@@ -333,7 +337,7 @@
       }
       contenidor.classList.toggle("mascota-amagada", amagada);
       botó.textContent = amagada ? "+" : "−";
-      botó.setAttribute("aria-label", amagada ? `Mostra ${NOM_MASCOTA}` : `Amaga ${NOM_MASCOTA}`);
+      botó.setAttribute("aria-label", window.t ? window.t(amagada ? "mascota.mostra" : "mascota.amaga") : `${amagada ? "Mostra" : "Amaga"} ${NOM_MASCOTA}`);
       botó.setAttribute("aria-expanded", String(!amagada));
       botó.addEventListener("click", () => fixaVisibilitat(!contenidor.classList.contains("mascota-amagada")));
     }
@@ -347,6 +351,17 @@
     document.addEventListener("pointerdown", registraActivitat, true);
     document.addEventListener("keydown", registraActivitat, true);
     document.addEventListener("input", registraActivitat, true);
+    document.addEventListener("idioma-canviat", () => {
+      if (bafarada && clauBafarada && bafarada.classList.contains("is-visible")) {
+        bafarada.textContent = window.t ? window.t(clauBafarada) : clauBafarada;
+      }
+      if (botó && contenidor) {
+        botó.setAttribute("aria-label", window.t
+          ? window.t(contenidor.classList.contains("mascota-amagada") ? "mascota.mostra" : "mascota.amaga")
+          : `${contenidor.classList.contains("mascota-amagada") ? "Mostra" : "Amaga"} ${NOM_MASCOTA}`);
+      }
+      actualitzaLlumetes();
+    });
     registraActivitat();
   }
 

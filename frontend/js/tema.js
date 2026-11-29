@@ -5,7 +5,9 @@
   function desa(valor) { try { localStorage.setItem(CLAU, valor); } catch (e) {} }
 
   const arrel = document.documentElement;
-  arrel.setAttribute("data-theme", llegeix() || "dark");
+  const preferit = llegeix();
+  const temaInicial = preferit || (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  arrel.setAttribute("data-theme", temaInicial);
 
   // El botó #btn-tema només existeix a la pantalla de login
   function etiqueta(tema) {

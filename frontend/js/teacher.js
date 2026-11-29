@@ -1,9 +1,11 @@
 import { apiFetch } from "./api.js";
 
+const t = window.t;
+
 if (localStorage.getItem("role") !== "teacher") location.href = "index.html";
 
 const CONCEPT_ORDER = ["condicionals", "bucles", "variables", "llistes", "algoritmes"];
-const STATUS_LABEL = { done: "Fet", in_progress: "En curs", stuck: "Encallat", pending: "Pendent" };
+const STATUS_KEY = { done: "teacher.fet", in_progress: "teacher.enCurs", stuck: "teacher.encallat", pending: "teacher.pendent" };
 const STATUS_ICON = { done: "✓", in_progress: "↗", stuck: "!", pending: "·" };
 const $ = (id) => document.getElementById(id);
 
@@ -19,6 +21,12 @@ let refreshing = false;
 let aiLoading = false;
 let diagnosisRequest = 0;
 let focusBeforeDrawer = null;
+let segmentData = [];
+let segmentsAvailable = true;
+let insightData = null;
+let insightError = false;
+let activeDiagnosis = null;
+let dashboardLoaded = false;
 
 function element(tag, className = "", text = "") {
   const item = document.createElement(tag);
@@ -38,7 +46,7 @@ function showSkeleton(target) {
   const stack = element("div", "skeleton-stack");
   stack.setAttribute("role", "status");
   for (let i = 0; i < 3; i += 1) stack.append(element("span", "skeleton-line"));
-  stack.append(element("span", "sr-only", "Carregant dades…"));
+  stack.append(element("span", "sr-only", t("teacher.loading")));
   if (target.tagName === "UL") {
     const item = element("li");
     item.append(stack);
@@ -53,7 +61,7 @@ function skeletonKpis() {
   target.replaceChildren();
   for (let i = 0; i < 4; i += 1) {
     const card = element("article", "kpi-card");
-    card.append(element("span", "sr-only", "Carregant dades…"));
+    card.append(element("span", "sr-only", t("teacher.loading")));
     card.append(element("span", "skeleton-line"));
     card.append(element("span", "skeleton-line"));
     target.append(card);
@@ -72,12 +80,21 @@ function numberValue(value) {
 }
 
 function formatNumber(value) {
-  return new Intl.NumberFormat("ca-ES", { maximumFractionDigits: 1 }).format(value);
+  const locale = { ca: "ca-ES", es: "es-ES", en: "en-US" }[window.i18n.lang] || "ca-ES";
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value);
 }
 
 function conceptLabel(concept) {
-  const label = String(concept || "Altres");
-  return label.charAt(0).toLocaleUpperCase("ca") + label.slice(1);
+  const label = String(concept || "altres");
+  const clau = `concept.${label.toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")}`;
+  const traduït = t(clau);
+  if (traduït !== clau) return traduït;
+  return label.charAt(0).toLocaleUpperCase(window.i18n.lang) + label.slice(1);
+}
+
+function statusLabel(status) {
+  const clau = STATUS_KEY[status] || "teacher.pendent";
+  return t(clau);
 }
 
 function requestResult(result, isValid, invalidMessage) {
@@ -101,19 +118,19 @@ function renderKpis() {
   const exercises = overviewData?.exercises || [];
   const successValue = overviewAvailable && exercises.length
     ? `${Math.round(exercises.reduce((total, exercise) => total + numberValue(exercise.success_rate), 0) / exercises.length * 100)}%`
-    : overviewAvailable ? "—" : "No disponible";
+    : overviewAvailable ? "—" : t("teacher.unavailable");
   const hardestId = overviewData?.hardest_exercise_id;
   const hardest = exercises.find((exercise) => String(exercise.exercise_id) === String(hardestId));
   const students = studentsData || [];
   const stuckStudents = new Set(students.filter((row) => row.status === "stuck").map((row) => String(row.student_id))).size;
   const attempts = students.reduce((total, row) => total + numberValue(row.attempts), 0);
-  const stuckValue = studentsAvailable ? formatNumber(stuckStudents) : "No disponible";
-  const attemptsValue = studentsAvailable ? formatNumber(attempts) : "No disponible";
+  const stuckValue = studentsAvailable ? formatNumber(stuckStudents) : t("teacher.unavailable");
+  const attemptsValue = studentsAvailable ? formatNumber(attempts) : t("teacher.unavailable");
   const metrics = [
-    { label: "Èxit de la classe", value: successValue, note: "Mitjana de l'èxit per exercici", style: "kpi-good" },
-    { label: "Alumnes encallats", value: stuckValue, note: "Amb algun exercici marcat com a encallat", style: stuckStudents ? "kpi-warn" : "" },
-    { label: "Exercici més difícil", value: hardest ? String(hardest.title) : overviewAvailable ? "Sense intents" : "No disponible", note: hardest ? `Exercici ${hardest.exercise_id}` : "Segons el progrés registrat", style: "kpi-warn" },
-    { label: "Intents totals", value: attemptsValue, note: "Suma d'intents de tots els exercicis", style: "" },
+    { label: t("teacher.kpiSuccess"), value: successValue, note: t("teacher.kpiSuccessNote"), style: "kpi-good" },
+    { label: t("teacher.kpiStuck"), value: stuckValue, note: t("teacher.kpiStuckNote"), style: stuckStudents ? "kpi-warn" : "" },
+    { label: t("teacher.kpiHardest"), value: hardest ? String(hardest.title) : overviewAvailable ? t("teacher.kpiNoAttempts") : t("teacher.unavailable"), note: hardest ? t("teacher.exerciseNumber", { n: hardest.exercise_id }) : t("teacher.kpiHardestNote"), style: "kpi-warn" },
+    { label: t("teacher.kpiAttempts"), value: attemptsValue, note: t("teacher.kpiAttemptsNote"), style: "" },
   ];
   metrics.forEach((metric) => {
     const card = element("article", `kpi-card ${metric.style}`.trim());
@@ -123,7 +140,7 @@ function renderKpis() {
     cards.append(card);
   });
   if (!overviewAvailable && !studentsAvailable) {
-    const note = element("p", "state-message state-error", "No s'han pogut actualitzar els indicadors.");
+    const note = element("p", "state-message state-error", t("teacher.errorKpis"));
     cards.append(note);
   }
 }
@@ -132,12 +149,12 @@ function renderConceptProgress() {
   const target = $("concept-progress");
   target.replaceChildren();
   if (!overviewAvailable) {
-    showState(target, "No s'ha pogut carregar el progrés per tema.", "error");
+    showState(target, t("teacher.errorConcepts"), "error");
     return;
   }
   const concepts = overviewData?.by_concept || [];
   if (!concepts.length) {
-    showState(target, "Encara no hi ha dades per tema.");
+    showState(target, t("teacher.noConcepts"));
     return;
   }
   const ordered = [
@@ -152,7 +169,7 @@ function renderConceptProgress() {
     label.append(element("span", "", `${Math.round(value)}%`));
     const track = element("div", "concept-track");
     track.setAttribute("role", "meter");
-    track.setAttribute("aria-label", `${conceptLabel(concept.concept)}: ${Math.round(value)}% completat`);
+    track.setAttribute("aria-label", t("teacher.percentComplete", { name: conceptLabel(concept.concept), n: Math.round(value) }));
     track.setAttribute("aria-valuemin", "0");
     track.setAttribute("aria-valuemax", "100");
     track.setAttribute("aria-valuenow", String(Math.round(value)));
@@ -169,7 +186,7 @@ function groupStudents(rows) {
   rows.forEach((row) => {
     const key = String(row.student_id);
     if (!grouped.has(key)) {
-      grouped.set(key, { student_id: row.student_id, full_name: row.full_name || "Alumne", exercises: [] });
+      grouped.set(key, { student_id: row.student_id, full_name: row.full_name || t("teacher.student"), exercises: [] });
     }
     grouped.get(key).exercises.push(row);
   });
@@ -188,16 +205,20 @@ function calculateSegments(rows) {
       ? done.reduce((total, exercise) => total + numberValue(exercise.hints_used), 0) / done.length
       : Infinity;
     let segment = "progress";
-    let reasons = [`${done.length} de ${exercises.length} exercicis fets`];
+    let reasons = [{ key: "teacher.doneCount", params: { n: done.length } }];
     if (stuck.length) {
       segment = "support";
-      reasons = [`${stuck.length} exercicis encallats`];
+      reasons = [{ key: "teacher.stuckCount", params: { n: stuck.length } }];
     } else if (done.length >= 3 && averageAttempts <= 1.5 && averageHints <= 1) {
       segment = "challenge";
-      reasons = [`${done.length} exercicis fets`, `Mitjana de ${formatNumber(averageAttempts)} intents`, `Mitjana de ${formatNumber(averageHints)} pistes`];
+      reasons = [
+        { key: "teacher.doneCount", params: { n: done.length } },
+        { key: "teacher.averageAttempts", params: { n: formatNumber(averageAttempts) } },
+        { key: "teacher.averageHints", params: { n: formatNumber(averageHints) } },
+      ];
     } else {
       const inProgress = exercises.filter((exercise) => exercise.status === "in_progress").length;
-      if (inProgress) reasons.push(`${inProgress} en curs`);
+      if (inProgress) reasons.push({ key: "teacher.inProgressCount", params: { n: inProgress } });
     }
     return {
       student_id: student.student_id,
@@ -223,7 +244,7 @@ function renderSegments(segments, available = true) {
   const targets = { support: $("segment-support"), progress: $("segment-progress"), challenge: $("segment-challenge") };
   Object.values(targets).forEach((target) => target.replaceChildren());
   if (!available) {
-    Object.values(targets).forEach((target) => showState(target, "No s'ha pogut carregar aquest bloc.", "error"));
+    Object.values(targets).forEach((target) => showState(target, t("teacher.errorBlock"), "error"));
     return;
   }
   const buckets = { support: [], progress: [], challenge: [] };
@@ -234,20 +255,20 @@ function renderSegments(segments, available = true) {
   Object.entries(buckets).forEach(([segment, students]) => {
     const target = targets[segment];
     if (!students.length) {
-      const emptyText = segment === "support" ? "Cap alumne encallat ara mateix." : segment === "challenge" ? "Encara no hi ha alumnes en aquest grup." : "Tothom avança al seu ritme.";
+      const emptyText = t(segment === "support" ? "teacher.noStuckStudents" : segment === "challenge" ? "teacher.noSegmentStudents" : "teacher.everyoneProgress");
       showState(target, emptyText);
       return;
     }
     students.forEach((student) => {
       const button = element("button", "student-card");
       button.type = "button";
-      const name = element("strong", "", student.full_name || `Alumne ${student.student_id}`);
-      const progress = element("span", "student-progress", `${numberValue(student.exercises_done)} exercicis fets · ${numberValue(student.exercises_stuck)} encallats`);
+      const name = element("strong", "", student.full_name || t("teacher.studentNumber", { n: student.student_id }));
+      const progress = element("span", "student-progress", t("teacher.studentProgress", { done: numberValue(student.exercises_done), stuck: numberValue(student.exercises_stuck) }));
       const reasons = element("span", "student-reasons");
       const reasonList = Array.isArray(student.reasons) ? student.reasons : [];
-      reasonList.forEach((reason) => reasons.append(element("span", "reason-chip", reason)));
+      reasonList.forEach((reason) => reasons.append(element("span", "reason-chip", reason && typeof reason === "object" && reason.key ? t(reason.key, reason.params) : reason)));
       button.append(name, progress, reasons);
-      button.addEventListener("click", () => openDiagnosis(student.student_id, student.full_name || "Alumne", findRelevantExercise(student.student_id)));
+      button.addEventListener("click", () => openDiagnosis(student.student_id, student.full_name || t("teacher.student"), findRelevantExercise(student.student_id)));
       target.append(button);
     });
   });
@@ -259,7 +280,7 @@ function getMapExercises() {
   const found = new Map();
   (studentsData || []).forEach((row) => {
     if (!found.has(String(row.exercise_id))) {
-      found.set(String(row.exercise_id), { exercise_id: row.exercise_id, title: `Exercici ${row.exercise_id}`, concept: "altres" });
+      found.set(String(row.exercise_id), { exercise_id: row.exercise_id, title: t("teacher.exerciseNumber", { n: row.exercise_id }), concept: "altres" });
     }
   });
   return [...found.values()].sort((a, b) => numberValue(a.exercise_id) - numberValue(b.exercise_id));
@@ -284,24 +305,24 @@ function renderHeatmap() {
   const table = $("heatmap-table");
   table.replaceChildren();
   if (!studentsAvailable) {
-    showState(status, "No s'ha pogut carregar el mapa d'alumnes i exercicis.", "error");
+    showState(status, t("teacher.errorHeatmap"), "error");
     return;
   }
   if (!studentsData.length) {
-    showState(status, "Encara no hi ha alumnes ni dades per mostrar.");
+    showState(status, t("teacher.noStudents"));
     return;
   }
   const groups = orderedExerciseGroups(getMapExercises());
   if (!groups.length) {
-    showState(status, "Encara no hi ha exercicis per mostrar.");
+    showState(status, t("teacher.noExercises"));
     return;
   }
   status.replaceChildren();
-  if (!overviewAvailable) showState(status, "Els temes no estan disponibles; es mostren els exercicis per identificador.", "error");
-  const caption = element("caption", "sr-only", "Mapa d'estats dels alumnes per exercici");
+  if (!overviewAvailable) showState(status, t("teacher.noConceptsFallback"), "error");
+  const caption = element("caption", "sr-only", t("teacher.mapCaption"));
   const head = element("thead");
   const conceptRow = element("tr");
-  const studentHead = element("th", "student-head", "Alumne");
+  const studentHead = element("th", "student-head", t("teacher.student"));
   studentHead.rowSpan = 2;
   studentHead.scope = "col";
   conceptRow.append(studentHead);
@@ -314,7 +335,7 @@ function renderHeatmap() {
   const exerciseRow = element("tr");
   const exercises = groups.flatMap(([, items]) => items);
   exercises.forEach((exercise) => {
-    const heading = element("th", "exercise-head", `${exercise.exercise_id}. ${exercise.title || "Exercici"}`);
+    const heading = element("th", "exercise-head", `${exercise.exercise_id}. ${exercise.title || t("teacher.exercise")}`);
     heading.scope = "col";
     heading.dataset.exerciseId = String(exercise.exercise_id);
     exerciseRow.append(heading);
@@ -331,11 +352,15 @@ function renderHeatmap() {
       const record = byExercise.get(String(exercise.exercise_id)) || {
         status: "pending", attempts: 0, hints_used: 0, last_error_type: null,
       };
-      const currentStatus = STATUS_LABEL[record.status] ? record.status : "pending";
+      const currentStatus = STATUS_KEY[record.status] ? record.status : "pending";
       const hints = numberValue(record.hints_used);
       const attempts = numberValue(record.attempts);
-      const lastError = record.last_error_type ? ` · Últim error: ${record.last_error_type}` : "";
-      const label = `${student.full_name}, ${exercise.title || `exercici ${exercise.exercise_id}`}: ${STATUS_LABEL[currentStatus]}, ${attempts} intents, ${hints} pistes${lastError}`;
+      const lastError = record.last_error_type ? ` · ${t("teacher.lastError", { error: record.last_error_type })}` : "";
+      const label = t("teacher.cellLabel", {
+        student: student.full_name || t("teacher.student"),
+        exercise: exercise.title || t("teacher.exerciseNumber", { n: exercise.exercise_id }),
+        status: statusLabel(currentStatus), attempts, hints, error: lastError,
+      });
       const cell = element("td");
       const button = element("button", "heat-cell", STATUS_ICON[currentStatus]);
       button.type = "button";
@@ -365,11 +390,11 @@ function renderErrors() {
   const target = $("errors-chart");
   target.replaceChildren();
   if (!errorsAvailable) {
-    showState(target, "No s'ha pogut carregar la distribució d'errors.", "error");
+    showState(target, t("teacher.errorDistribution"), "error");
     return;
   }
   if (!errorsData.length) {
-    showState(target, "Cap error registrat ara mateix.");
+    showState(target, t("teacher.noErrors"));
     return;
   }
   errorsData.forEach((exerciseErrors) => {
@@ -381,12 +406,12 @@ function renderErrors() {
     const exercise = currentExercise(exerciseErrors.exercise_id);
     const row = element("article", "error-exercise");
     const title = element("div", "error-exercise-title");
-    title.append(element("span", "", exercise?.title || `Exercici ${exerciseErrors.exercise_id}`));
-    title.append(element("small", "", `Exercici ${exerciseErrors.exercise_id}`));
+    title.append(element("span", "", exercise?.title || t("teacher.exerciseNumber", { n: exerciseErrors.exercise_id })));
+    title.append(element("small", "", t("teacher.exerciseNumber", { n: exerciseErrors.exercise_id })));
     const types = element("div", "error-types");
     entries.forEach(([type, count], index) => {
       const line = element("div", `error-type-row${index === 0 ? " is-common" : ""}`);
-      const name = element("span", "", index === 0 ? `${type} · més freqüent` : type);
+      const name = element("span", "", index === 0 ? t("teacher.mostFrequent", { error: type }) : type);
       const track = element("span", "error-bar-track");
       const bar = element("span", "error-bar-fill");
       bar.style.width = `${Math.max(0, count / max * 100)}%`;
@@ -397,24 +422,29 @@ function renderErrors() {
     row.append(title, types);
     target.append(row);
   });
-  if (!target.childElementCount) showState(target, "Cap error registrat ara mateix.");
+  if (!target.childElementCount) showState(target, t("teacher.noErrors"));
 }
 
 function renderAlerts() {
   const target = $("alerts-list");
   target.replaceChildren();
   if (!alertsAvailable) {
-    showState(target, "No s'han pogut carregar les alertes.", "error");
+    showState(target, t("teacher.errorAlerts"), "error");
     return;
   }
   if (!alertsData.length) {
-    showState(target, "Cap alerta ara mateix.");
+    showState(target, t("teacher.noAlerts"));
     return;
   }
   alertsData.forEach((alert) => {
     const exercise = currentExercise(alert.exercise_id);
-    const exerciseName = exercise?.title || `l'exercici ${alert.exercise_id}`;
-    const message = `${numberValue(alert.students_affected)} de ${numberValue(alert.students_total)} alumnes: ${alert.error_type || "error"} a ${exerciseName}`;
+    const exerciseName = exercise?.title || t("teacher.exerciseNumber", { n: alert.exercise_id });
+    const message = t("teacher.alertMessage", {
+      affected: numberValue(alert.students_affected),
+      total: numberValue(alert.students_total),
+      error: alert.error_type || t("teacher.error"),
+      exercise: exerciseName,
+    });
     const item = element("li", "alert-item");
     item.append(element("span", "alert-symbol", "!"), element("span", "", message));
     target.append(item);
@@ -422,7 +452,8 @@ function renderAlerts() {
 }
 
 function updateTimestamp() {
-  $("last-updated").textContent = new Intl.DateTimeFormat("ca-ES", {
+  const locale = { ca: "ca-ES", es: "es-ES", en: "en-US" }[window.i18n.lang] || "ca-ES";
+  $("last-updated").textContent = new Intl.DateTimeFormat(locale, {
     hour: "2-digit", minute: "2-digit", second: "2-digit",
   }).format(new Date());
 }
@@ -438,11 +469,11 @@ async function loadDashboard() {
       apiFetch("/api/dashboard/alerts"),
       apiFetch("/api/dashboard/segments"),
     ]);
-    const overviewResult = requestResult(results[0], (value) => value && Array.isArray(value.exercises), "Resposta d'overview invàlida");
-    const studentsResult = requestResult(results[1], Array.isArray, "Resposta d'alumnes invàlida");
-    const errorsResult = requestResult(results[2], Array.isArray, "Resposta d'errors invàlida");
-    const alertsResult = requestResult(results[3], Array.isArray, "Resposta d'alertes invàlida");
-    const segmentsResult = requestResult(results[4], Array.isArray, "Resposta de segments invàlida");
+    const overviewResult = requestResult(results[0], (value) => value && Array.isArray(value.exercises), t("teacher.invalidOverview"));
+    const studentsResult = requestResult(results[1], Array.isArray, t("teacher.invalidStudents"));
+    const errorsResult = requestResult(results[2], Array.isArray, t("teacher.invalidErrors"));
+    const alertsResult = requestResult(results[3], Array.isArray, t("teacher.invalidAlerts"));
+    const segmentsResult = requestResult(results[4], Array.isArray, t("teacher.invalidSegments"));
 
     overviewAvailable = overviewResult.ok;
     if (overviewResult.ok) overviewData = overviewResult.value;
@@ -452,6 +483,8 @@ async function loadDashboard() {
     if (errorsResult.ok) errorsData = errorsResult.value;
     alertsAvailable = alertsResult.ok;
     if (alertsResult.ok) alertsData = alertsResult.value;
+    dashboardLoaded = true;
+    segmentsAvailable = segmentsResult.ok || (httpStatus(segmentsResult.error) === 404 && studentsResult.ok);
 
     renderKpis();
     renderConceptProgress();
@@ -460,11 +493,14 @@ async function loadDashboard() {
     renderAlerts();
 
     if (segmentsResult.ok) {
-      renderSegments(segmentsResult.value);
+      segmentData = segmentsResult.value;
+      renderSegments(segmentData);
     } else if (httpStatus(segmentsResult.error) === 404 && studentsResult.ok) {
-      renderSegments(calculateSegments(studentsResult.value));
+      segmentData = calculateSegments(studentsResult.value);
+      renderSegments(segmentData);
     } else {
-      renderSegments([], false);
+      segmentData = [];
+      renderSegments(segmentData, false);
     }
     updateTimestamp();
   } catch (error) {
@@ -499,27 +535,27 @@ function renderEvidence(evidence) {
     const exerciseId = item.exercise_id ?? item.exerciseId ?? null;
     if (exerciseId !== null) {
       const exercise = currentExercise(exerciseId);
-      addEvidenceTag(target, exercise ? `Exercici ${exercise.title}` : `Exercici ${exerciseId}`, exerciseId);
+      addEvidenceTag(target, t("teacher.exerciseNumber", { n: exercise ? exercise.title : exerciseId }), exerciseId);
     }
-    if (item.error_type) addEvidenceTag(target, `Error: ${item.error_type}`);
+    if (item.error_type) addEvidenceTag(target, t("teacher.errorPrefix", { error: item.error_type }));
     if (item.students_affected !== undefined && item.students_total !== undefined) {
-      addEvidenceTag(target, `${item.students_affected} de ${item.students_total} alumnes`);
+      addEvidenceTag(target, t("teacher.studentsCount", { affected: item.students_affected, total: item.students_total }));
     }
     const summary = item.label ?? item.text ?? item.description;
     if (summary) addEvidenceTag(target, summary);
   });
-  if (!target.childElementCount) showState(target, "Sense evidències addicionals.");
+  if (!target.childElementCount) showState(target, t("teacher.noEvidence"));
 }
 
 function renderInsight(data) {
   const target = $("ai-content");
   target.replaceChildren();
-  target.append(element("p", "", data.insight || "No hi ha cap lectura de classe disponible."));
+  target.append(element("p", "", data.insight || t("teacher.noInsight")));
   if (data.suggestion) target.append(element("p", "ai-suggestion", data.suggestion));
   if (data.suggested_activity) {
     const activityText = typeof data.suggested_activity === "string"
       ? data.suggested_activity
-      : data.suggested_activity.title || data.suggested_activity.description || "Activitat suggerida";
+      : data.suggested_activity.title || data.suggested_activity.description || t("teacher.suggestedActivity");
     const activity = element("div", "ai-activity");
     activity.append(element("span", "", "→"), element("span", "", activityText));
     target.append(activity);
@@ -528,16 +564,17 @@ function renderInsight(data) {
   const meta = $("ai-meta");
   meta.replaceChildren();
   const parts = [];
-  if (data.based_on_attempts !== undefined) parts.push(`Basat en ${numberValue(data.based_on_attempts)} intents`);
+  if (data.based_on_attempts !== undefined) parts.push(t("teacher.basedOnAttempts", { n: numberValue(data.based_on_attempts) }));
   const generated = data.generated_at || data.created_at || data.updated_at || new Date().toISOString();
-  parts.push(`Generat ${formatDate(generated)}`);
+  parts.push(t("teacher.generated", { date: formatDate(generated) }));
   meta.textContent = parts.join(" · ");
 }
 
 function formatDate(value) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return String(value);
-  return new Intl.DateTimeFormat("ca-ES", { dateStyle: "short", timeStyle: "short" }).format(date);
+  const locale = { ca: "ca-ES", es: "es-ES", en: "en-US" }[window.i18n.lang] || "ca-ES";
+  return new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" }).format(date);
 }
 
 async function loadInsight(refresh = false) {
@@ -557,16 +594,24 @@ async function loadInsight(refresh = false) {
       }),
     ]);
     if (!response || typeof response !== "object") throw new Error("Resposta d'IA invàlida");
+    insightData = response;
+    insightError = false;
     renderInsight(response);
   } catch (error) {
-    showState($("ai-content"), "La IA no està disponible ara mateix", "error");
-    showState($("ai-evidence"), "Evidències no disponibles", "empty");
-    $("ai-meta").textContent = "El dashboard continua funcionant amb les dades de classe.";
+    insightData = null;
+    insightError = true;
+    renderInsightError();
   } finally {
     window.clearTimeout(timeoutId);
     aiLoading = false;
     $("btn-regenerar").disabled = false;
   }
+}
+
+function renderInsightError() {
+  showState($("ai-content"), t("teacher.errorAi"), "error");
+  showState($("ai-evidence"), t("teacher.noEvidenceAvailable"), "empty");
+  $("ai-meta").textContent = t("teacher.dashboardContinues");
 }
 
 function renderFallbackTimeline(studentId, exerciseId) {
@@ -575,16 +620,16 @@ function renderFallbackTimeline(studentId, exerciseId) {
   const row = (studentsData || []).find((item) => String(item.student_id) === String(studentId)
     && String(item.exercise_id) === String(exerciseId));
   if (!row || !numberValue(row.attempts)) {
-    showState(target, "Encara no hi ha intents registrats.");
+    showState(target, t("teacher.noAttempts"));
     return;
   }
   const passed = row.status === "done";
   const item = element("div", `timeline-item${passed ? " passed" : ""}`);
   item.append(element("span", "timeline-marker", passed ? "✓" : "!"));
   const details = element("div");
-  details.append(element("p", "", `${numberValue(row.attempts)} intents registrats${passed ? " · exercici completat" : ""}`));
-  const extra = [`${numberValue(row.hints_used)} pistes utilitzades`];
-  if (row.last_error_type) extra.push(`Últim error: ${row.last_error_type}`);
+  details.append(element("p", "", t("teacher.attemptCount", { n: numberValue(row.attempts), complete: passed ? t("teacher.exerciseComplete") : "" })));
+  const extra = [t("teacher.hintsUsed", { n: numberValue(row.hints_used) })];
+  if (row.last_error_type) extra.push(t("teacher.lastError", { error: row.last_error_type }));
   details.append(element("small", "", extra.join(" · ")));
   item.append(details);
   target.append(item);
@@ -594,7 +639,7 @@ function renderTimeline(attempts) {
   const target = $("diagnosis-timeline");
   target.replaceChildren();
   if (!Array.isArray(attempts) || !attempts.length) {
-    showState(target, "Encara no hi ha intents registrats.");
+    showState(target, t("teacher.noAttempts"));
     return;
   }
   [...attempts].sort((a, b) => numberValue(a.n) - numberValue(b.n)).forEach((attempt) => {
@@ -602,10 +647,10 @@ function renderTimeline(attempts) {
     const item = element("div", `timeline-item${passed ? " passed" : ""}`);
     item.append(element("span", "timeline-marker", passed ? "✓" : "!"));
     const details = element("div");
-    details.append(element("p", "", `Intent ${numberValue(attempt.n)} · ${passed ? "Passa" : "Encara falla"}`));
+    details.append(element("p", "", t("teacher.attempt", { n: numberValue(attempt.n), status: t(passed ? "teacher.passed" : "teacher.failed") })));
     const meta = [];
-    if (attempt.error_type) meta.push(`Error: ${attempt.error_type}`);
-    meta.push(`${numberValue(attempt.hints_used_at_time)} pistes`);
+    if (attempt.error_type) meta.push(t("teacher.errorPrefix", { error: attempt.error_type }));
+    meta.push(t("teacher.hintsUsed", { n: numberValue(attempt.hints_used_at_time) }));
     if (attempt.created_at) meta.push(formatDate(attempt.created_at));
     details.append(element("small", "", meta.join(" · ")));
     item.append(details);
@@ -614,25 +659,41 @@ function renderTimeline(attempts) {
 }
 
 function renderDiagnosisUnavailable() {
-  showState($("diagnosis-result"), "Diagnòstic IA no disponible.");
+  showState($("diagnosis-result"), t("teacher.diagnosisUnavailable"));
 }
 
 function renderDiagnosis(diagnosis) {
   const target = $("diagnosis-result");
   target.replaceChildren();
   const suggestion = element("section", "diagnosis-suggestion");
-  suggestion.append(element("span", "ai-badge", "✦ Suggeriment IA"));
+  suggestion.append(element("span", "ai-badge", t("teacher.aiSuggestion")));
   const patterns = {
-    repeteix_error: ["↻", "Repeteix el mateix error"],
-    canvia_error: ["⇄", "Canvia d'error"],
-    progressa: ["↗", "Progressa"],
+    repeteix_error: ["↻", "teacher.pattern.repeat"],
+    canvia_error: ["⇄", "teacher.pattern.changes"],
+    progressa: ["↗", "teacher.pattern.progress"],
   };
-  const pattern = patterns[diagnosis.pattern] || ["✦", diagnosis.pattern || "Patró observat"];
-  suggestion.append(element("h3", "", `${pattern[0]} ${pattern[1]}`));
+  const pattern = patterns[diagnosis.pattern] || ["✦", null];
+  const patternLabel = pattern[1] ? t(pattern[1]) : diagnosis.pattern || t("teacher.patternObserved");
+  suggestion.append(element("h3", "", `${pattern[0]} ${patternLabel}`));
   if (diagnosis.likely_cause) suggestion.append(element("p", "", diagnosis.likely_cause));
-  if (diagnosis.suggested_focus) suggestion.append(element("p", "", `Focus suggerit: ${diagnosis.suggested_focus}`));
-  if (diagnosis.teacher_question) suggestion.append(element("p", "teacher-question", `Pregunta per fer-li: ${diagnosis.teacher_question}`));
+  if (diagnosis.suggested_focus) suggestion.append(element("p", "", t("teacher.suggestedFocus", { text: diagnosis.suggested_focus })));
+  if (diagnosis.teacher_question) suggestion.append(element("p", "teacher-question", t("teacher.question", { text: diagnosis.teacher_question })));
   target.append(suggestion);
+}
+
+function renderActiveDiagnosis() {
+  if (!activeDiagnosis || $("diagnosis-panel").hidden) return;
+  const { studentId, fullName, exerciseId, attempts, diagnosis, unavailable } = activeDiagnosis;
+  $("diagnosis-title").textContent = fullName || t("teacher.student");
+  const exercise = currentExercise(exerciseId);
+  $("diagnosis-subtitle").textContent = exercise
+    ? `${t("teacher.exerciseNumber", { n: exercise.exercise_id })} · ${exercise.title}`
+    : t("teacher.studentSummary");
+  renderFallbackTimeline(studentId, exerciseId);
+  if (Array.isArray(attempts)) renderTimeline(attempts);
+  if (diagnosis) renderDiagnosis(diagnosis);
+  else if (unavailable) renderDiagnosisUnavailable();
+  else showSkeleton($("diagnosis-result"));
 }
 
 async function openDiagnosis(studentId, fullName, exerciseId) {
@@ -642,29 +703,31 @@ async function openDiagnosis(studentId, fullName, exerciseId) {
   panel.hidden = false;
   $("drawer-backdrop").hidden = false;
   document.body.classList.add("drawer-open");
-  $("diagnosis-title").textContent = fullName || "Alumne";
-  const exercise = currentExercise(exerciseId);
-  $("diagnosis-subtitle").textContent = exercise ? `Exercici ${exercise.exercise_id} · ${exercise.title}` : "Resum d'activitat de l'alumne";
-  renderFallbackTimeline(studentId, exerciseId);
-  showSkeleton($("diagnosis-result"));
+  activeDiagnosis = { studentId, fullName, exerciseId, attempts: null, diagnosis: null, unavailable: false };
+  renderActiveDiagnosis();
   panel.focus();
   if (exerciseId === null || exerciseId === undefined) {
+    activeDiagnosis.unavailable = true;
     renderDiagnosisUnavailable();
     return;
   }
   try {
     const response = await apiFetch(`/api/dashboard/students/${encodeURIComponent(studentId)}/diagnosis?exercise_id=${encodeURIComponent(exerciseId)}`);
     if (requestId !== diagnosisRequest || panel.hidden) return;
-    if (!response || typeof response !== "object") throw new Error("Diagnòstic no disponible");
+    if (!response || typeof response !== "object") throw new Error(t("teacher.invalidDiagnosis"));
     if (response.diagnosis) {
-      renderTimeline(response.attempts);
+      activeDiagnosis.attempts = Array.isArray(response.attempts) ? response.attempts : [];
+      activeDiagnosis.diagnosis = response.diagnosis;
+      renderTimeline(activeDiagnosis.attempts);
       renderDiagnosis(response.diagnosis);
     } else {
+      activeDiagnosis.unavailable = true;
       renderFallbackTimeline(studentId, exerciseId);
       renderDiagnosisUnavailable();
     }
   } catch (error) {
     if (requestId !== diagnosisRequest || panel.hidden) return;
+    activeDiagnosis.unavailable = true;
     renderFallbackTimeline(studentId, exerciseId);
     renderDiagnosisUnavailable();
   }
@@ -675,6 +738,7 @@ function closeDiagnosis() {
   $("diagnosis-panel").hidden = true;
   $("drawer-backdrop").hidden = true;
   document.body.classList.remove("drawer-open");
+  activeDiagnosis = null;
   if (focusBeforeDrawer instanceof HTMLElement) focusBeforeDrawer.focus();
 }
 
@@ -682,13 +746,31 @@ $("btn-regenerar").addEventListener("click", () => loadInsight(true));
 $("close-diagnosis").addEventListener("click", closeDiagnosis);
 $("drawer-backdrop").addEventListener("click", closeDiagnosis);
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !$("diagnosis-panel").hidden) closeDiagnosis();
+  if (event.key === "Escape" && !$("diagnosis-panel").hidden && !document.body.classList.contains("settings-open")) closeDiagnosis();
 });
 
-$("btn-sortir").onclick = () => {
-  localStorage.clear();
-  location.href = "index.html";
-};
+document.addEventListener("idioma-canviat", () => {
+  if (!dashboardLoaded) {
+    initializeLoading();
+  } else {
+    renderKpis();
+    renderConceptProgress();
+    renderHeatmap();
+    renderErrors();
+    renderAlerts();
+    renderSegments(segmentData, segmentsAvailable);
+    updateTimestamp();
+  }
+  if (aiLoading) {
+    showSkeleton($("ai-content"));
+    showSkeleton($("ai-evidence"));
+  } else if (insightData) {
+    renderInsight(insightData);
+  } else if (insightError) {
+    renderInsightError();
+  }
+  renderActiveDiagnosis();
+});
 
 initializeLoading();
 loadDashboard();
