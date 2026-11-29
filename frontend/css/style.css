@@ -1,4 +1,4 @@
-/* ================= SOCRA · ESTIL (tema fosc i clar) ================= */
+﻿/* ================= SOCRA Â· ESTIL (tema fosc i clar) ================= */
 :root, [data-theme="dark"] {
   color-scheme: dark;
   --fons: #0a0d17;
@@ -124,7 +124,7 @@ button.secundari, .btn-petit {
 button.secundari:hover, .btn-petit:hover { background: var(--targeta); filter: none; }
 .btn-petit { padding: 0.45rem 1rem; font-size: 0.9rem; }
 
-/* Botó de tema: pastilla */
+/* BotÃ³ de tema: pastilla */
 #btn-tema {
   background: var(--pill-bg);
   color: var(--pill-text);
@@ -169,6 +169,13 @@ body.login { display: grid; grid-template-columns: 1fr 1fr; }
   filter: drop-shadow(0 10px 24px var(--resplendor));
   animation: logo-flota 6s ease-in-out infinite;
 }
+.marca-nom {
+  background: var(--degradat);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  font-weight: 800; letter-spacing: 0.08em; line-height: 1; white-space: nowrap;
+}
+.logo-escena .marca-nom { font-size: clamp(1.6rem, 2.7vw, 2.45rem); }
 .logo-escena .marca-nom { grid-area: marca; }
 /* Flux de barres a la dreta de la icona (molt subtil) */
 .flux { grid-area: flux; position: relative; width: 200px; height: 78px; margin-left: 0.4rem; pointer-events: none; }
@@ -200,7 +207,6 @@ body.login { display: grid; grid-template-columns: 1fr 1fr; }
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .login-hero p { margin: 0; color: var(--apagat); max-width: 46ch; }
-.nota-demo { position: absolute; left: 4rem; bottom: 2rem; font-size: 0.8rem; color: var(--apagat); }
 
 .login-form { display: grid; place-items: center; padding: 2rem; }
 .formulari { width: 100%; max-width: 410px; }
@@ -240,6 +246,9 @@ body.login { display: grid; grid-template-columns: 1fr 1fr; }
   body.login { grid-template-columns: 1fr; }
   .login-hero { display: none; }
   .marca-card { display: flex; flex-direction: column-reverse; align-items: flex-start; }
+}
+@media (min-width: 901px) and (max-width: 1250px) {
+  .flux { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   button, body { transition: none; }
@@ -644,7 +653,7 @@ button.evidence-tag:hover { border-color: var(--accent); background: var(--targe
   .concept-fill { transition: none; }
 }
 
-/* ================= CONFIGURACIÓ I PERFIL ================= */
+/* ================= CONFIGURACIÃ“ I PERFIL ================= */
 .btn-configuracio {
   display: inline-grid;
   place-items: center;
