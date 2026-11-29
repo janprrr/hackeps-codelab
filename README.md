@@ -1,4 +1,4 @@
-# HackEPS Codelab
+# HackEPS Sacra
 
 **Aprendre programació llegint i arreglant codi, no escrivint-lo des de zero. Amb el professor al bucle.**
 
