@@ -616,6 +616,9 @@ button.evidence-tag:hover { border-color: var(--accent); background: var(--targe
 .btn-configuracio:hover { background: var(--panell); filter: none; }
 .btn-configuracio svg { width: 1.35rem; height: 1.35rem; fill: currentColor; }
 .btn-configuracio:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.btn-sortir { color: var(--vermell); }
+.btn-sortir:hover { background: var(--panell); border-color: var(--vermell); filter: none; }
+.btn-sortir[hidden] { display: none; }
 .settings-open { overflow: hidden; }
 .settings-backdrop {
   position: fixed;
@@ -668,7 +671,7 @@ button.evidence-tag:hover { border-color: var(--accent); background: var(--targe
   border: 1px solid var(--borde);
   border-radius: 12px;
 }
-.settings-profile[hidden], .settings-logout[hidden] { display: none; }
+.settings-profile[hidden] { display: none; }
 .settings-user-name { margin: 0; font-size: 0.95rem; font-weight: 800; overflow-wrap: anywhere; }
 .settings-user-role { color: var(--apagat); font-size: 0.8rem; }
 .settings-language { margin-top: 1.25rem; }
@@ -684,12 +687,6 @@ button.evidence-tag:hover { border-color: var(--accent); background: var(--targe
   font: inherit;
 }
 .settings-language-select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.settings-logout {
-  width: 100%;
-  min-height: 2.9rem;
-  margin-top: 1.25rem;
-  background: var(--degradat);
-}
 @keyframes settings-enter { from { transform: translateY(8px) scale(0.99); opacity: 0; } to { transform: translateY(0) scale(1); opacity: 1; } }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) .settings-backdrop { background: rgba(18, 22, 43, 0.48); }

@@ -344,15 +344,14 @@
           <label for="settings-language" data-i18n="cfg.idioma">Idioma</label>
           <select id="settings-language" class="settings-language-select" aria-label="Selecciona l'idioma de la interfície" data-i18n-aria="cfg.idiomaAria"></select>
         </div>
-        <button class="settings-logout" type="button" data-i18n="cfg.sortir">Tancar sessió</button>
       </section>`;
     document.body.append(fons);
 
     const modal = fons.querySelector(".settings-modal");
     const selector = fons.querySelector("#settings-language");
     const perfil = fons.querySelector(".settings-profile");
-    const botoSortir = fons.querySelector(".settings-logout");
     const botoTancar = fons.querySelector(".settings-close");
+    const botonsSortir = [];
     let focusPrevi = null;
 
     Object.entries(IDIOMES).forEach(([codi, nom]) => {
@@ -369,7 +368,7 @@
       if (!role && (ruta.endsWith("student.html") || ruta.endsWith("exercise.html"))) role = "student";
       const autenticat = Boolean(llegeix("token") || llegeix("role") || role);
       perfil.hidden = !autenticat;
-      botoSortir.hidden = !autenticat;
+      botonsSortir.forEach((boto) => { boto.hidden = !autenticat; });
       if (!autenticat) return;
       const nom = llegeix("full_name") || llegeix("username") || llegeix("user") || t("cfg.noName");
       fons.querySelector(".settings-user-name").textContent = nom;
@@ -385,6 +384,15 @@
       if (focusPrevi instanceof HTMLElement) focusPrevi.focus();
     }
 
+    function tancaSessio() {
+      const preferencia = llegeix(CLAU);
+      try {
+        localStorage.clear();
+        if (preferencia) localStorage.setItem(CLAU, preferencia);
+      } catch (e) {}
+      location.href = "index.html";
+    }
+
     document.querySelectorAll(".btn-configuracio").forEach((boto) => {
       boto.addEventListener("click", () => {
         focusPrevi = boto;
@@ -395,20 +403,24 @@
         aplica(fons);
         botoTancar.focus();
       });
+      const botoSortir = document.createElement("button");
+      botoSortir.className = "btn-configuracio btn-sortir";
+      botoSortir.type = "button";
+      botoSortir.setAttribute("aria-label", t("cfg.sortir"));
+      botoSortir.setAttribute("title", t("cfg.sortir"));
+      botoSortir.dataset.i18nAria = "cfg.sortir";
+      botoSortir.dataset.i18nTitle = "cfg.sortir";
+      botoSortir.hidden = true;
+      botoSortir.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 17l5-5-5-5m5 5H3m8-7h8v14h-8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>';
+      boto.insertAdjacentElement("afterend", botoSortir);
+      botoSortir.addEventListener("click", tancaSessio);
+      botonsSortir.push(botoSortir);
     });
     botoTancar.addEventListener("click", tanca);
     fons.addEventListener("click", (event) => {
       if (event.target === fons) tanca();
     });
     selector.addEventListener("change", () => canvia(selector.value));
-    botoSortir.addEventListener("click", () => {
-      const preferencia = llegeix(CLAU);
-      try {
-        localStorage.clear();
-        if (preferencia) localStorage.setItem(CLAU, preferencia);
-      } catch (e) {}
-      location.href = "index.html";
-    });
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && !fons.hidden) tanca();
     });

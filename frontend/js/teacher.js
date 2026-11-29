@@ -24,6 +24,12 @@ let materialsLoading = false;
 let aiLoading = false;
 let diagnosisRequest = 0;
 let focusBeforeDrawer = null;
+let segmentData = [];
+let segmentsAvailable = true;
+let insightData = null;
+let insightError = false;
+let activeDiagnosis = null;
+let dashboardLoaded = false;
 
 function element(tag, className = "", text = "") {
   const item = document.createElement(tag);
