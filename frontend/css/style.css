@@ -207,7 +207,7 @@ body.login { display: grid; grid-template-columns: 1fr 1fr; }
 }
 .btn-veure:hover { transform: translateY(-50%); filter: none; color: var(--text); }
 
-.tema-flotant { position: fixed; top: 1rem; right: 1rem; z-index: 20; }
+.tema-flotant { position: fixed; top: 1rem; right: 1rem; z-index: 20; display: flex; align-items: center; gap: 0.6rem; }
 
 .marca { display: flex; align-items: center; gap: 0.65rem; font-weight: 800; font-size: 1.3rem; }
 
@@ -581,3 +581,11 @@ button.evidence-tag:hover { border-color: var(--accent); background: var(--targe
   .live-dot, .skeleton-line, .exercise-highlight, .diagnosis-panel { animation: none; }
   .concept-fill { transition: none; }
 }
+
+/* ================= SELECTOR D'IDIOMA (login) ================= */
+.select-idioma {
+  font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer;
+  padding: 0.5rem 0.9rem; border-radius: 999px;
+  background: var(--camp); color: var(--text); border: 1px solid var(--borde);
+}
+.select-idioma:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }

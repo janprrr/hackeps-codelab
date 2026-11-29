@@ -7,7 +7,11 @@
   const arrel = document.documentElement;
   arrel.setAttribute("data-theme", llegeix() || "dark");
 
-  function etiqueta(tema) { return tema === "dark" ? "☀️ Tema clar" : "🌙 Tema fosc"; }
+  // El botó #btn-tema només existeix a la pantalla de login
+  function etiqueta(tema) {
+    const clau = tema === "dark" ? "tema.clar" : "tema.fosc";
+    return window.t ? window.t(clau) : (tema === "dark" ? "☀️ Tema clar" : "🌙 Tema fosc");
+  }
 
   document.addEventListener("DOMContentLoaded", function () {
     const boto = document.getElementById("btn-tema");
@@ -18,6 +22,9 @@
       arrel.setAttribute("data-theme", nou);
       desa(nou);
       boto.textContent = etiqueta(nou);
+    });
+    document.addEventListener("idioma-canviat", function () {
+      boto.textContent = etiqueta(arrel.getAttribute("data-theme"));
     });
   });
 })();
