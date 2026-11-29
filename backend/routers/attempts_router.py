@@ -11,6 +11,7 @@ from backend.database import SessionLocal, get_db
 from backend.models import Attempt, Exercise, HintUsage, User
 from backend.services.ai_service import classify_error
 from backend.services.runner import function_name_from_code, run_tests
+from backend.services import gamification_service as gam
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/attempts", tags=["attempts"])
@@ -26,6 +27,8 @@ class AttemptResponse(BaseModel):
     tests_passed: int
     tests_total: int
     message: str
+    new_badges: list[dict] = []
+    xp_gained: int = 0
 
 
 @router.post("", response_model=AttemptResponse)
@@ -63,6 +66,12 @@ def create_attempt(
             HintUsage.exercise_id == exercise.id,
         )
     ) or 0
+    
+    badges_before, xp_before = set(), 0
+    if runner_result["passed"]:
+        before = gam.load_snapshot(db)
+        badges_before = gam.earned_badge_ids(before, user.id)
+        xp_before = before["profiles"][user.id]["xp"]
     attempt = Attempt(
         user_id=user.id,
         exercise_id=exercise.id,
@@ -76,6 +85,12 @@ def create_attempt(
     )
     db.add(attempt)
     db.commit()
+    
+    new_badges, xp_gained = [], 0
+    if runner_result["passed"]:
+        profile = gam.load_snapshot(db)["profiles"][user.id]
+        new_badges = [b for b in profile["badges"] if b["earned"] and b["id"] not in badges_before]
+        xp_gained = profile["xp"] - xp_before
 
     if not runner_result["passed"]:
         background_tasks.add_task(
@@ -94,6 +109,8 @@ def create_attempt(
         tests_passed=runner_result["tests_passed"],
         tests_total=runner_result["tests_total"],
         message=message or "Continua revisant el codi i torna-ho a provar.",
+        new_badges=new_badges,
+        xp_gained=xp_gained,
     )
 
 

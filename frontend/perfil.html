@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="gam.perfil.title">Socra · El meu perfil</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+  <link rel="icon" href="img/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/gamificacio.css">
+  <script src="js/i18n.js"></script>
+  <script src="js/tema.js"></script>
+</head>
+<body>
+  <header class="barra">
+    <h1>Socra</h1>
+    <div class="accions">
+      <button id="btn-tema" class="btn-petit" type="button" data-i18n="tema.clar">☀️ Tema clar</button>
+      <button class="btn-configuracio" type="button" aria-label="Configuració" data-i18n-aria="cfg.boto" data-i18n-title="cfg.boto" aria-haspopup="dialog" aria-controls="modal-configuracio">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19.14 12.94a7.5 7.5 0 0 0 .05-1.88l2.03-1.58-2-3.46-2.42.98a7.4 7.4 0 0 0-1.63-.94L14.8 3.5h-4l-.37 2.56a7.4 7.4 0 0 0-1.63.94l-2.42-.98-2 3.46 2.03 1.58a7.5 7.5 0 0 0 0 1.88l-2.03 1.58 2 3.46 2.42-.98c.5.4 1.04.72 1.63.94l.37 2.56h4l.37-2.56c.59-.22 1.13-.54 1.63-.94l2.42.98 2-3.46-2.08-1.58ZM12.8 12a.8.8 0 1 1-1.6 0 .8.8 0 0 1 1.6 0Zm-5.3 0a4.5 4.5 0 1 0 9 0 4.5 4.5 0 0 0-9 0Z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="gam-main">
+    <div id="perfil" aria-live="polite"></div>
+  </main>
+  <script type="module" src="js/nav.js"></script>
+  <script type="module" src="js/perfil.js"></script>
+</body>
+</html>
