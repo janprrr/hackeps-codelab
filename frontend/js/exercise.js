@@ -1,4 +1,5 @@
 import { apiFetch } from "./api.js";
+import { celebra } from "./gamificacio.js";
 
 const t = window.t;
 
@@ -172,6 +173,7 @@ btnExecutar.addEventListener("click", async () => {
   try {
     resultatActual = await executaCodi(codi.value);
     renderResultat();
+    if (resultatActual.passed) celebra(resultatActual);
     if (window.Mascota && window.Mascota.estat) window.Mascota.estat(resultatActual.passed ? "content" : "animant");
   } catch (error) {
     console.error(error);
