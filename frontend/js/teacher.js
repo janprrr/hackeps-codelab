@@ -2,131 +2,695 @@ import { apiFetch } from "./api.js";
 
 if (localStorage.getItem("role") !== "teacher") location.href = "index.html";
 
-// Interruptor: true = dades de mentida; false = backend de veritat
-const MOCK = false;
+const CONCEPT_ORDER = ["condicionals", "bucles", "variables", "llistes", "algoritmes"];
+const STATUS_LABEL = { done: "Fet", in_progress: "En curs", stuck: "Encallat", pending: "Pendent" };
+const STATUS_ICON = { done: "✓", in_progress: "↗", stuck: "!", pending: "·" };
+const $ = (id) => document.getElementById(id);
 
-// ---------- DADES DE MENTIDA (només es fan servir si MOCK = true) ----------
-const MOCK_OVERVIEW = [
-  { exercise_id: 1, title: "Suma fins a N",        success_rate: 0.4, avg_attempts: 3.2, avg_hints: 1.8 },
-  { exercise_id: 2, title: "= o ==",               success_rate: 0.8, avg_attempts: 1.6, avg_hints: 0.6 },
-  { exercise_id: 3, title: "Condició invertida",   success_rate: 0.6, avg_attempts: 2.4, avg_hints: 1.2 },
-  { exercise_id: 4, title: "Variable sense valor", success_rate: 0.2, avg_attempts: 4.0, avg_hints: 2.4 },
-  { exercise_id: 5, title: "Bucle infinit",        success_rate: 0.6, avg_attempts: 2.0, avg_hints: 1.0 },
-];
-const MOCK_STUDENTS = [
-  { student: "Anna", exercises: [
-    { status: "done", attempts: 2, hints: 1 }, { status: "done", attempts: 1, hints: 0 },
-    { status: "in_progress", attempts: 2, hints: 1 }, { status: "stuck", attempts: 5, hints: 3 },
-    { status: "pending", attempts: 0, hints: 0 } ] },
-  { student: "Marc", exercises: [
-    { status: "stuck", attempts: 6, hints: 3 }, { status: "done", attempts: 2, hints: 1 },
-    { status: "done", attempts: 3, hints: 2 }, { status: "stuck", attempts: 4, hints: 3 },
-    { status: "done", attempts: 2, hints: 1 } ] },
-  { student: "Laia", exercises: [
-    { status: "in_progress", attempts: 3, hints: 2 }, { status: "done", attempts: 1, hints: 0 },
-    { status: "done", attempts: 2, hints: 1 }, { status: "stuck", attempts: 5, hints: 2 },
-    { status: "in_progress", attempts: 1, hints: 0 } ] },
-];
-const MOCK_ALERTS = [
-  { text: "3 de 5 fallen off_by_one a l'exercici 1" },
-  { text: "4 de 5 no inicialitzen la variable a l'exercici 4" },
-];
+let overviewData = null;
+let studentsData = null;
+let errorsData = null;
+let alertsData = null;
+let overviewAvailable = false;
+let studentsAvailable = false;
+let errorsAvailable = false;
+let alertsAvailable = false;
+let refreshing = false;
+let aiLoading = false;
+let diagnosisRequest = 0;
+let focusBeforeDrawer = null;
 
-// ---------- AJUDES ----------
-// Evita que un text amb símbols rars trenqui la pàgina
-function esc(text) {
-  return String(text).replace(/[&<>"']/g, (c) =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-}
-const ETIQUETA = { done: "Fet", in_progress: "En curs", stuck: "Encallat", pending: "Pendent" };
-const COLOR    = { done: "verd", in_progress: "groc", stuck: "vermell", pending: "gris" };
-
-// Si MOCK és true torna les dades de mentida; si no, demana al backend
-async function carrega(ruta, dadesMock) {
-  return MOCK ? dadesMock : apiFetch(ruta);
+function element(tag, className = "", text = "") {
+  const item = document.createElement(tag);
+  if (className) item.className = className;
+  if (text !== "") item.textContent = String(text);
+  return item;
 }
 
-// ---------- PINTAR EL DASHBOARD ----------
-function pintaResum(overview, hardestExerciseId) {
-  // L'exercici més difícil és el que té la taxa d'èxit més baixa
-  const mesDificil = overview.reduce((a, b) => !a || a.success_rate > b.success_rate ? b : a, null);
-  const idMesDificil = hardestExerciseId === undefined ? mesDificil?.exercise_id : hardestExerciseId;
-  document.getElementById("targetes").innerHTML = overview.map((ex) => {
-    const esDificil = ex.exercise_id === idMesDificil;
-    return `
-      <article class="targeta-ex ${esDificil ? "dificil" : ""}">
-        <h3>${esc(ex.title)}</h3>
-        <p class="gran">${Math.round(ex.success_rate * 100)}%</p>
-        <p>d'èxit · ${ex.avg_attempts.toFixed(1)} intents · ${ex.avg_hints.toFixed(1)} pistes de mitjana</p>
-        ${esDificil ? '<span class="etiqueta">Més difícil</span>' : ""}
-      </article>`;
-  }).join("");
+function showState(target, message, kind = "empty") {
+  target.replaceChildren();
+  const state = element(target.tagName === "UL" ? "li" : "p", `state-message state-${kind}`, message);
+  target.append(state);
 }
 
-function pintaTaula(overview, alumnes) {
-  const capcalera = "<tr><th>Alumne</th>" +
-    overview.map((ex) => `<th>${esc(ex.title)}</th>`).join("") + "</tr>";
-  const files = alumnes.map((a) =>
-    "<tr><td>" + esc(a.student) + "</td>" +
-    a.exercises.map((c) => `
-      <td>
-        <span class="estat ${COLOR[c.status]}">${ETIQUETA[c.status]}</span>
-        <small>${c.attempts} intents · ${c.hints} pistes</small>
-      </td>`).join("") + "</tr>").join("");
-  document.getElementById("taula").innerHTML = `<thead>${capcalera}</thead><tbody>${files}</tbody>`;
-}
-
-function pintaAlertes(alertes) {
-  const llista = document.getElementById("alertes");
-  llista.innerHTML = alertes.length === 0
-    ? "<li>Cap alerta ara mateix.</li>"
-    : alertes.map((a) => `<li>⚠️ ${esc(a.text || `${a.students_affected} de ${a.students_total} fallen ${a.error_type} a l'exercici ${a.exercise_id}`)}</li>`).join("");
-}
-
-function pintaErrors(errors) {
-  const llista = document.getElementById("errors");
-  llista.innerHTML = errors.flatMap((ex) => Object.entries(ex.counts).map(([tipus, total]) =>
-    `<li>Exercici ${esc(ex.exercise_id)} · ${esc(tipus)}: ${total}</li>`)).join("") || "<li>Cap error registrat.</li>";
-}
-
-// ---------- CARREGAR-HO TOT ----------
-const seccioErrors = document.createElement("section");
-seccioErrors.innerHTML = '<h2>Errors més comuns</h2><ul id="errors"></ul>';
-document.querySelector(".dashboard").append(seccioErrors);
-
-async function carregaTot() {
-  try {
-    const [overviewResponse, alumnes, alertes, errors] = await Promise.all([
-      carrega("/api/dashboard/overview", MOCK_OVERVIEW),
-      carrega("/api/dashboard/students", MOCK_STUDENTS),
-      carrega("/api/dashboard/alerts", MOCK_ALERTS),
-      carrega("/api/dashboard/errors", []),
-    ]);
-    const overview = MOCK ? overviewResponse : overviewResponse.exercises;
-    const hardestExerciseId = MOCK ? undefined : overviewResponse.hardest_exercise_id;
-    const alumnesAgrupats = MOCK ? alumnes : alumnes.reduce((acc, fila) => {
-      let alumne = acc.find((a) => a.student_id === fila.student_id);
-      if (!alumne) {
-        alumne = { student_id: fila.student_id, student: fila.full_name, exercises: [] };
-        acc.push(alumne);
-      }
-      alumne.exercises.push({ status: fila.status, attempts: fila.attempts, hints: fila.hints_used });
-      return acc;
-    }, []);
-    pintaResum(overview, hardestExerciseId);
-    pintaTaula(overview, alumnesAgrupats);
-    pintaAlertes(alertes);
-    pintaErrors(errors);
-  } catch (error) {
-    console.error(error);
-    document.getElementById("alertes").innerHTML = "<li>No es poden carregar les dades.</li>";
+function showSkeleton(target) {
+  target.replaceChildren();
+  const stack = element("div", "skeleton-stack");
+  stack.setAttribute("role", "status");
+  for (let i = 0; i < 3; i += 1) stack.append(element("span", "skeleton-line"));
+  stack.append(element("span", "sr-only", "Carregant dades…"));
+  if (target.tagName === "UL") {
+    const item = element("li");
+    item.append(stack);
+    target.append(item);
+  } else {
+    target.append(stack);
   }
 }
 
-carregaTot();
-setInterval(carregaTot, 5000);   // l'spec demana refresc cada 5 segons
+function skeletonKpis() {
+  const target = $("kpi-content");
+  target.replaceChildren();
+  for (let i = 0; i < 4; i += 1) {
+    const card = element("article", "kpi-card");
+    card.append(element("span", "sr-only", "Carregant dades…"));
+    card.append(element("span", "skeleton-line"));
+    card.append(element("span", "skeleton-line"));
+    target.append(card);
+  }
+}
 
-document.getElementById("btn-sortir").onclick = () => {
+function initializeLoading() {
+  skeletonKpis();
+  showSkeleton($("concept-progress"));
+  ["segment-support", "segment-progress", "segment-challenge", "heatmap-status", "errors-chart", "alerts-list", "ai-content"].forEach((id) => showSkeleton($(id)));
+}
+
+function numberValue(value) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : 0;
+}
+
+function formatNumber(value) {
+  return new Intl.NumberFormat("ca-ES", { maximumFractionDigits: 1 }).format(value);
+}
+
+function conceptLabel(concept) {
+  const label = String(concept || "Altres");
+  return label.charAt(0).toLocaleUpperCase("ca") + label.slice(1);
+}
+
+function requestResult(result, isValid, invalidMessage) {
+  if (result.status === "rejected") return { ok: false, error: result.reason };
+  if (!isValid(result.value)) return { ok: false, error: new Error(invalidMessage) };
+  return { ok: true, value: result.value };
+}
+
+function httpStatus(error) {
+  const match = String(error?.message || "").match(/Error\s+(\d{3})/);
+  return match ? Number(match[1]) : null;
+}
+
+function currentExercise(exerciseId) {
+  return overviewData?.exercises?.find((exercise) => String(exercise.exercise_id) === String(exerciseId));
+}
+
+function renderKpis() {
+  const cards = $("kpi-content");
+  cards.replaceChildren();
+  const exercises = overviewData?.exercises || [];
+  const successValue = overviewAvailable && exercises.length
+    ? `${Math.round(exercises.reduce((total, exercise) => total + numberValue(exercise.success_rate), 0) / exercises.length * 100)}%`
+    : overviewAvailable ? "—" : "No disponible";
+  const hardestId = overviewData?.hardest_exercise_id;
+  const hardest = exercises.find((exercise) => String(exercise.exercise_id) === String(hardestId));
+  const students = studentsData || [];
+  const stuckStudents = new Set(students.filter((row) => row.status === "stuck").map((row) => String(row.student_id))).size;
+  const attempts = students.reduce((total, row) => total + numberValue(row.attempts), 0);
+  const stuckValue = studentsAvailable ? formatNumber(stuckStudents) : "No disponible";
+  const attemptsValue = studentsAvailable ? formatNumber(attempts) : "No disponible";
+  const metrics = [
+    { label: "Èxit de la classe", value: successValue, note: "Mitjana de l'èxit per exercici", style: "kpi-good" },
+    { label: "Alumnes encallats", value: stuckValue, note: "Amb algun exercici marcat com a encallat", style: stuckStudents ? "kpi-warn" : "" },
+    { label: "Exercici més difícil", value: hardest ? String(hardest.title) : overviewAvailable ? "Sense intents" : "No disponible", note: hardest ? `Exercici ${hardest.exercise_id}` : "Segons el progrés registrat", style: "kpi-warn" },
+    { label: "Intents totals", value: attemptsValue, note: "Suma d'intents de tots els exercicis", style: "" },
+  ];
+  metrics.forEach((metric) => {
+    const card = element("article", `kpi-card ${metric.style}`.trim());
+    card.append(element("p", "kpi-label", metric.label));
+    card.append(element("p", "kpi-value", metric.value));
+    card.append(element("p", "kpi-note", metric.note));
+    cards.append(card);
+  });
+  if (!overviewAvailable && !studentsAvailable) {
+    const note = element("p", "state-message state-error", "No s'han pogut actualitzar els indicadors.");
+    cards.append(note);
+  }
+}
+
+function renderConceptProgress() {
+  const target = $("concept-progress");
+  target.replaceChildren();
+  if (!overviewAvailable) {
+    showState(target, "No s'ha pogut carregar el progrés per tema.", "error");
+    return;
+  }
+  const concepts = overviewData?.by_concept || [];
+  if (!concepts.length) {
+    showState(target, "Encara no hi ha dades per tema.");
+    return;
+  }
+  const ordered = [
+    ...CONCEPT_ORDER.map((concept) => concepts.find((item) => item.concept === concept)).filter(Boolean),
+    ...concepts.filter((item) => !CONCEPT_ORDER.includes(item.concept)),
+  ];
+  ordered.forEach((concept) => {
+    const item = element("div", "concept-item");
+    const value = Math.max(0, Math.min(100, numberValue(concept.success_rate) * 100));
+    const label = element("div", "concept-label");
+    label.append(element("strong", "", conceptLabel(concept.concept)));
+    label.append(element("span", "", `${Math.round(value)}%`));
+    const track = element("div", "concept-track");
+    track.setAttribute("role", "meter");
+    track.setAttribute("aria-label", `${conceptLabel(concept.concept)}: ${Math.round(value)}% completat`);
+    track.setAttribute("aria-valuemin", "0");
+    track.setAttribute("aria-valuemax", "100");
+    track.setAttribute("aria-valuenow", String(Math.round(value)));
+    const fill = element("div", "concept-fill");
+    fill.style.width = `${value}%`;
+    track.append(fill);
+    item.append(label, track);
+    target.append(item);
+  });
+}
+
+function groupStudents(rows) {
+  const grouped = new Map();
+  rows.forEach((row) => {
+    const key = String(row.student_id);
+    if (!grouped.has(key)) {
+      grouped.set(key, { student_id: row.student_id, full_name: row.full_name || "Alumne", exercises: [] });
+    }
+    grouped.get(key).exercises.push(row);
+  });
+  return [...grouped.values()].sort((a, b) => numberValue(a.student_id) - numberValue(b.student_id));
+}
+
+function calculateSegments(rows) {
+  return groupStudents(rows).map((student) => {
+    const exercises = student.exercises;
+    const done = exercises.filter((exercise) => exercise.status === "done");
+    const stuck = exercises.filter((exercise) => exercise.status === "stuck");
+    const averageAttempts = done.length
+      ? done.reduce((total, exercise) => total + numberValue(exercise.attempts), 0) / done.length
+      : Infinity;
+    const averageHints = done.length
+      ? done.reduce((total, exercise) => total + numberValue(exercise.hints_used), 0) / done.length
+      : Infinity;
+    let segment = "progress";
+    let reasons = [`${done.length} de ${exercises.length} exercicis fets`];
+    if (stuck.length) {
+      segment = "support";
+      reasons = [`${stuck.length} exercicis encallats`];
+    } else if (done.length >= 3 && averageAttempts <= 1.5 && averageHints <= 1) {
+      segment = "challenge";
+      reasons = [`${done.length} exercicis fets`, `Mitjana de ${formatNumber(averageAttempts)} intents`, `Mitjana de ${formatNumber(averageHints)} pistes`];
+    } else {
+      const inProgress = exercises.filter((exercise) => exercise.status === "in_progress").length;
+      if (inProgress) reasons.push(`${inProgress} en curs`);
+    }
+    return {
+      student_id: student.student_id,
+      full_name: student.full_name,
+      segment,
+      reasons,
+      exercises_done: done.length,
+      exercises_stuck: stuck.length,
+    };
+  });
+}
+
+function findRelevantExercise(studentId) {
+  const rows = (studentsData || []).filter((row) => String(row.student_id) === String(studentId));
+  const candidate = rows.find((row) => row.status === "stuck")
+    || rows.find((row) => row.status === "in_progress")
+    || rows.find((row) => numberValue(row.attempts) > 0)
+    || rows[0];
+  return candidate?.exercise_id ?? overviewData?.exercises?.[0]?.exercise_id ?? null;
+}
+
+function renderSegments(segments, available = true) {
+  const targets = { support: $("segment-support"), progress: $("segment-progress"), challenge: $("segment-challenge") };
+  Object.values(targets).forEach((target) => target.replaceChildren());
+  if (!available) {
+    Object.values(targets).forEach((target) => showState(target, "No s'ha pogut carregar aquest bloc.", "error"));
+    return;
+  }
+  const buckets = { support: [], progress: [], challenge: [] };
+  segments.forEach((student) => {
+    const bucket = buckets[student.segment] ? student.segment : "progress";
+    buckets[bucket].push(student);
+  });
+  Object.entries(buckets).forEach(([segment, students]) => {
+    const target = targets[segment];
+    if (!students.length) {
+      const emptyText = segment === "support" ? "Cap alumne encallat ara mateix." : segment === "challenge" ? "Encara no hi ha alumnes en aquest grup." : "Tothom avança al seu ritme.";
+      showState(target, emptyText);
+      return;
+    }
+    students.forEach((student) => {
+      const button = element("button", "student-card");
+      button.type = "button";
+      const name = element("strong", "", student.full_name || `Alumne ${student.student_id}`);
+      const progress = element("span", "student-progress", `${numberValue(student.exercises_done)} exercicis fets · ${numberValue(student.exercises_stuck)} encallats`);
+      const reasons = element("span", "student-reasons");
+      const reasonList = Array.isArray(student.reasons) ? student.reasons : [];
+      reasonList.forEach((reason) => reasons.append(element("span", "reason-chip", reason)));
+      button.append(name, progress, reasons);
+      button.addEventListener("click", () => openDiagnosis(student.student_id, student.full_name || "Alumne", findRelevantExercise(student.student_id)));
+      target.append(button);
+    });
+  });
+}
+
+function getMapExercises() {
+  const fromOverview = overviewData?.exercises || [];
+  if (fromOverview.length) return fromOverview;
+  const found = new Map();
+  (studentsData || []).forEach((row) => {
+    if (!found.has(String(row.exercise_id))) {
+      found.set(String(row.exercise_id), { exercise_id: row.exercise_id, title: `Exercici ${row.exercise_id}`, concept: "altres" });
+    }
+  });
+  return [...found.values()].sort((a, b) => numberValue(a.exercise_id) - numberValue(b.exercise_id));
+}
+
+function orderedExerciseGroups(exercises) {
+  const groups = new Map();
+  exercises.forEach((exercise) => {
+    const concept = String(exercise.concept || "altres");
+    if (!groups.has(concept)) groups.set(concept, []);
+    groups.get(concept).push(exercise);
+  });
+  const concepts = [
+    ...CONCEPT_ORDER.filter((concept) => groups.has(concept)),
+    ...[...groups.keys()].filter((concept) => !CONCEPT_ORDER.includes(concept)),
+  ];
+  return concepts.map((concept) => [concept, groups.get(concept)]);
+}
+
+function renderHeatmap() {
+  const status = $("heatmap-status");
+  const table = $("heatmap-table");
+  table.replaceChildren();
+  if (!studentsAvailable) {
+    showState(status, "No s'ha pogut carregar el mapa d'alumnes i exercicis.", "error");
+    return;
+  }
+  if (!studentsData.length) {
+    showState(status, "Encara no hi ha alumnes ni dades per mostrar.");
+    return;
+  }
+  const groups = orderedExerciseGroups(getMapExercises());
+  if (!groups.length) {
+    showState(status, "Encara no hi ha exercicis per mostrar.");
+    return;
+  }
+  status.replaceChildren();
+  if (!overviewAvailable) showState(status, "Els temes no estan disponibles; es mostren els exercicis per identificador.", "error");
+  const caption = element("caption", "sr-only", "Mapa d'estats dels alumnes per exercici");
+  const head = element("thead");
+  const conceptRow = element("tr");
+  const studentHead = element("th", "student-head", "Alumne");
+  studentHead.rowSpan = 2;
+  studentHead.scope = "col";
+  conceptRow.append(studentHead);
+  groups.forEach(([concept, exercises]) => {
+    const heading = element("th", "concept-head", conceptLabel(concept));
+    heading.colSpan = exercises.length;
+    heading.scope = "colgroup";
+    conceptRow.append(heading);
+  });
+  const exerciseRow = element("tr");
+  const exercises = groups.flatMap(([, items]) => items);
+  exercises.forEach((exercise) => {
+    const heading = element("th", "exercise-head", `${exercise.exercise_id}. ${exercise.title || "Exercici"}`);
+    heading.scope = "col";
+    heading.dataset.exerciseId = String(exercise.exercise_id);
+    exerciseRow.append(heading);
+  });
+  head.append(conceptRow, exerciseRow);
+  const body = element("tbody");
+  groupStudents(studentsData).forEach((student) => {
+    const row = element("tr");
+    const studentName = element("th", "student-cell", student.full_name);
+    studentName.scope = "row";
+    row.append(studentName);
+    const byExercise = new Map(student.exercises.map((exercise) => [String(exercise.exercise_id), exercise]));
+    exercises.forEach((exercise) => {
+      const record = byExercise.get(String(exercise.exercise_id)) || {
+        status: "pending", attempts: 0, hints_used: 0, last_error_type: null,
+      };
+      const currentStatus = STATUS_LABEL[record.status] ? record.status : "pending";
+      const hints = numberValue(record.hints_used);
+      const attempts = numberValue(record.attempts);
+      const lastError = record.last_error_type ? ` · Últim error: ${record.last_error_type}` : "";
+      const label = `${student.full_name}, ${exercise.title || `exercici ${exercise.exercise_id}`}: ${STATUS_LABEL[currentStatus]}, ${attempts} intents, ${hints} pistes${lastError}`;
+      const cell = element("td");
+      const button = element("button", "heat-cell", STATUS_ICON[currentStatus]);
+      button.type = "button";
+      button.dataset.status = currentStatus;
+      button.dataset.exerciseId = String(exercise.exercise_id);
+      button.setAttribute("aria-label", label);
+      button.title = label;
+      button.addEventListener("click", () => openDiagnosis(student.student_id, student.full_name, exercise.exercise_id));
+      cell.append(button);
+      row.append(cell);
+    });
+    body.append(row);
+  });
+  table.append(caption, head, body);
+}
+
+function highlightExercise(exerciseId) {
+  document.querySelectorAll("[data-exercise-id]").forEach((item) => item.classList.remove("exercise-highlight"));
+  const matches = [...document.querySelectorAll("[data-exercise-id]")]
+    .filter((item) => String(item.dataset.exerciseId) === String(exerciseId));
+  matches.forEach((item) => item.classList.add("exercise-highlight"));
+  matches.find((item) => item.matches("th"))?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+  window.setTimeout(() => matches.forEach((item) => item.classList.remove("exercise-highlight")), 2600);
+}
+
+function renderErrors() {
+  const target = $("errors-chart");
+  target.replaceChildren();
+  if (!errorsAvailable) {
+    showState(target, "No s'ha pogut carregar la distribució d'errors.", "error");
+    return;
+  }
+  if (!errorsData.length) {
+    showState(target, "Cap error registrat ara mateix.");
+    return;
+  }
+  errorsData.forEach((exerciseErrors) => {
+    const entries = Object.entries(exerciseErrors.counts || {})
+      .map(([type, count]) => [type, numberValue(count)])
+      .sort((a, b) => b[1] - a[1]);
+    if (!entries.length) return;
+    const max = Math.max(...entries.map(([, count]) => count), 1);
+    const exercise = currentExercise(exerciseErrors.exercise_id);
+    const row = element("article", "error-exercise");
+    const title = element("div", "error-exercise-title");
+    title.append(element("span", "", exercise?.title || `Exercici ${exerciseErrors.exercise_id}`));
+    title.append(element("small", "", `Exercici ${exerciseErrors.exercise_id}`));
+    const types = element("div", "error-types");
+    entries.forEach(([type, count], index) => {
+      const line = element("div", `error-type-row${index === 0 ? " is-common" : ""}`);
+      const name = element("span", "", index === 0 ? `${type} · més freqüent` : type);
+      const track = element("span", "error-bar-track");
+      const bar = element("span", "error-bar-fill");
+      bar.style.width = `${Math.max(0, count / max * 100)}%`;
+      track.append(bar);
+      line.append(name, track, element("span", "error-count", formatNumber(count)));
+      types.append(line);
+    });
+    row.append(title, types);
+    target.append(row);
+  });
+  if (!target.childElementCount) showState(target, "Cap error registrat ara mateix.");
+}
+
+function renderAlerts() {
+  const target = $("alerts-list");
+  target.replaceChildren();
+  if (!alertsAvailable) {
+    showState(target, "No s'han pogut carregar les alertes.", "error");
+    return;
+  }
+  if (!alertsData.length) {
+    showState(target, "Cap alerta ara mateix.");
+    return;
+  }
+  alertsData.forEach((alert) => {
+    const exercise = currentExercise(alert.exercise_id);
+    const exerciseName = exercise?.title || `l'exercici ${alert.exercise_id}`;
+    const message = `${numberValue(alert.students_affected)} de ${numberValue(alert.students_total)} alumnes: ${alert.error_type || "error"} a ${exerciseName}`;
+    const item = element("li", "alert-item");
+    item.append(element("span", "alert-symbol", "!"), element("span", "", message));
+    target.append(item);
+  });
+}
+
+function updateTimestamp() {
+  $("last-updated").textContent = new Intl.DateTimeFormat("ca-ES", {
+    hour: "2-digit", minute: "2-digit", second: "2-digit",
+  }).format(new Date());
+}
+
+async function loadDashboard() {
+  if (refreshing) return;
+  refreshing = true;
+  try {
+    const results = await Promise.allSettled([
+      apiFetch("/api/dashboard/overview"),
+      apiFetch("/api/dashboard/students"),
+      apiFetch("/api/dashboard/errors"),
+      apiFetch("/api/dashboard/alerts"),
+      apiFetch("/api/dashboard/segments"),
+    ]);
+    const overviewResult = requestResult(results[0], (value) => value && Array.isArray(value.exercises), "Resposta d'overview invàlida");
+    const studentsResult = requestResult(results[1], Array.isArray, "Resposta d'alumnes invàlida");
+    const errorsResult = requestResult(results[2], Array.isArray, "Resposta d'errors invàlida");
+    const alertsResult = requestResult(results[3], Array.isArray, "Resposta d'alertes invàlida");
+    const segmentsResult = requestResult(results[4], Array.isArray, "Resposta de segments invàlida");
+
+    overviewAvailable = overviewResult.ok;
+    if (overviewResult.ok) overviewData = overviewResult.value;
+    studentsAvailable = studentsResult.ok;
+    if (studentsResult.ok) studentsData = studentsResult.value;
+    errorsAvailable = errorsResult.ok;
+    if (errorsResult.ok) errorsData = errorsResult.value;
+    alertsAvailable = alertsResult.ok;
+    if (alertsResult.ok) alertsData = alertsResult.value;
+
+    renderKpis();
+    renderConceptProgress();
+    renderHeatmap();
+    renderErrors();
+    renderAlerts();
+
+    if (segmentsResult.ok) {
+      renderSegments(segmentsResult.value);
+    } else if (httpStatus(segmentsResult.error) === 404 && studentsResult.ok) {
+      renderSegments(calculateSegments(studentsResult.value));
+    } else {
+      renderSegments([], false);
+    }
+    updateTimestamp();
+  } catch (error) {
+    console.error(error);
+  } finally {
+    refreshing = false;
+  }
+}
+
+function addEvidenceTag(target, text, exerciseId = null) {
+  if (exerciseId === null || exerciseId === undefined) {
+    target.append(element("span", "evidence-tag", text));
+    return;
+  }
+  const button = element("button", "evidence-tag", text);
+  button.type = "button";
+  button.dataset.exerciseId = String(exerciseId);
+  button.addEventListener("click", () => highlightExercise(exerciseId));
+  target.append(button);
+}
+
+function renderEvidence(evidence) {
+  const target = $("ai-evidence");
+  target.replaceChildren();
+  const items = Array.isArray(evidence) ? evidence : evidence ? [evidence] : [];
+  items.forEach((item) => {
+    if (typeof item === "string" || typeof item === "number") {
+      addEvidenceTag(target, item);
+      return;
+    }
+    if (!item || typeof item !== "object") return;
+    const exerciseId = item.exercise_id ?? item.exerciseId ?? null;
+    if (exerciseId !== null) {
+      const exercise = currentExercise(exerciseId);
+      addEvidenceTag(target, exercise ? `Exercici ${exercise.title}` : `Exercici ${exerciseId}`, exerciseId);
+    }
+    if (item.error_type) addEvidenceTag(target, `Error: ${item.error_type}`);
+    if (item.students_affected !== undefined && item.students_total !== undefined) {
+      addEvidenceTag(target, `${item.students_affected} de ${item.students_total} alumnes`);
+    }
+    const summary = item.label ?? item.text ?? item.description;
+    if (summary) addEvidenceTag(target, summary);
+  });
+  if (!target.childElementCount) showState(target, "Sense evidències addicionals.");
+}
+
+function renderInsight(data) {
+  const target = $("ai-content");
+  target.replaceChildren();
+  target.append(element("p", "", data.insight || "No hi ha cap lectura de classe disponible."));
+  if (data.suggestion) target.append(element("p", "ai-suggestion", data.suggestion));
+  if (data.suggested_activity) {
+    const activityText = typeof data.suggested_activity === "string"
+      ? data.suggested_activity
+      : data.suggested_activity.title || data.suggested_activity.description || "Activitat suggerida";
+    const activity = element("div", "ai-activity");
+    activity.append(element("span", "", "→"), element("span", "", activityText));
+    target.append(activity);
+  }
+  renderEvidence(data.evidence);
+  const meta = $("ai-meta");
+  meta.replaceChildren();
+  const parts = [];
+  if (data.based_on_attempts !== undefined) parts.push(`Basat en ${numberValue(data.based_on_attempts)} intents`);
+  const generated = data.generated_at || data.created_at || data.updated_at || new Date().toISOString();
+  parts.push(`Generat ${formatDate(generated)}`);
+  meta.textContent = parts.join(" · ");
+}
+
+function formatDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return new Intl.DateTimeFormat("ca-ES", { dateStyle: "short", timeStyle: "short" }).format(date);
+}
+
+async function loadInsight(refresh = false) {
+  if (aiLoading) return;
+  aiLoading = true;
+  $("btn-regenerar").disabled = true;
+  showSkeleton($("ai-content"));
+  showSkeleton($("ai-evidence"));
+  $("ai-meta").textContent = "";
+  let timeoutId;
+  try {
+    const path = `/api/dashboard/class-insight${refresh ? "?refresh=1" : ""}`;
+    const response = await Promise.race([
+      apiFetch(path),
+      new Promise((resolve, reject) => {
+        timeoutId = window.setTimeout(() => reject(new Error("timeout")), 15000);
+      }),
+    ]);
+    if (!response || typeof response !== "object") throw new Error("Resposta d'IA invàlida");
+    renderInsight(response);
+  } catch (error) {
+    showState($("ai-content"), "La IA no està disponible ara mateix", "error");
+    showState($("ai-evidence"), "Evidències no disponibles", "empty");
+    $("ai-meta").textContent = "El dashboard continua funcionant amb les dades de classe.";
+  } finally {
+    window.clearTimeout(timeoutId);
+    aiLoading = false;
+    $("btn-regenerar").disabled = false;
+  }
+}
+
+function renderFallbackTimeline(studentId, exerciseId) {
+  const target = $("diagnosis-timeline");
+  target.replaceChildren();
+  const row = (studentsData || []).find((item) => String(item.student_id) === String(studentId)
+    && String(item.exercise_id) === String(exerciseId));
+  if (!row || !numberValue(row.attempts)) {
+    showState(target, "Encara no hi ha intents registrats.");
+    return;
+  }
+  const passed = row.status === "done";
+  const item = element("div", `timeline-item${passed ? " passed" : ""}`);
+  item.append(element("span", "timeline-marker", passed ? "✓" : "!"));
+  const details = element("div");
+  details.append(element("p", "", `${numberValue(row.attempts)} intents registrats${passed ? " · exercici completat" : ""}`));
+  const extra = [`${numberValue(row.hints_used)} pistes utilitzades`];
+  if (row.last_error_type) extra.push(`Últim error: ${row.last_error_type}`);
+  details.append(element("small", "", extra.join(" · ")));
+  item.append(details);
+  target.append(item);
+}
+
+function renderTimeline(attempts) {
+  const target = $("diagnosis-timeline");
+  target.replaceChildren();
+  if (!Array.isArray(attempts) || !attempts.length) {
+    showState(target, "Encara no hi ha intents registrats.");
+    return;
+  }
+  [...attempts].sort((a, b) => numberValue(a.n) - numberValue(b.n)).forEach((attempt) => {
+    const passed = Boolean(attempt.passed);
+    const item = element("div", `timeline-item${passed ? " passed" : ""}`);
+    item.append(element("span", "timeline-marker", passed ? "✓" : "!"));
+    const details = element("div");
+    details.append(element("p", "", `Intent ${numberValue(attempt.n)} · ${passed ? "Passa" : "Encara falla"}`));
+    const meta = [];
+    if (attempt.error_type) meta.push(`Error: ${attempt.error_type}`);
+    meta.push(`${numberValue(attempt.hints_used_at_time)} pistes`);
+    if (attempt.created_at) meta.push(formatDate(attempt.created_at));
+    details.append(element("small", "", meta.join(" · ")));
+    item.append(details);
+    target.append(item);
+  });
+}
+
+function renderDiagnosisUnavailable() {
+  showState($("diagnosis-result"), "Diagnòstic IA no disponible.");
+}
+
+function renderDiagnosis(diagnosis) {
+  const target = $("diagnosis-result");
+  target.replaceChildren();
+  const suggestion = element("section", "diagnosis-suggestion");
+  suggestion.append(element("span", "ai-badge", "✦ Suggeriment IA"));
+  const patterns = {
+    repeteix_error: ["↻", "Repeteix el mateix error"],
+    canvia_error: ["⇄", "Canvia d'error"],
+    progressa: ["↗", "Progressa"],
+  };
+  const pattern = patterns[diagnosis.pattern] || ["✦", diagnosis.pattern || "Patró observat"];
+  suggestion.append(element("h3", "", `${pattern[0]} ${pattern[1]}`));
+  if (diagnosis.likely_cause) suggestion.append(element("p", "", diagnosis.likely_cause));
+  if (diagnosis.suggested_focus) suggestion.append(element("p", "", `Focus suggerit: ${diagnosis.suggested_focus}`));
+  if (diagnosis.teacher_question) suggestion.append(element("p", "teacher-question", `Pregunta per fer-li: ${diagnosis.teacher_question}`));
+  target.append(suggestion);
+}
+
+async function openDiagnosis(studentId, fullName, exerciseId) {
+  const requestId = ++diagnosisRequest;
+  focusBeforeDrawer = document.activeElement;
+  const panel = $("diagnosis-panel");
+  panel.hidden = false;
+  $("drawer-backdrop").hidden = false;
+  document.body.classList.add("drawer-open");
+  $("diagnosis-title").textContent = fullName || "Alumne";
+  const exercise = currentExercise(exerciseId);
+  $("diagnosis-subtitle").textContent = exercise ? `Exercici ${exercise.exercise_id} · ${exercise.title}` : "Resum d'activitat de l'alumne";
+  renderFallbackTimeline(studentId, exerciseId);
+  showSkeleton($("diagnosis-result"));
+  panel.focus();
+  if (exerciseId === null || exerciseId === undefined) {
+    renderDiagnosisUnavailable();
+    return;
+  }
+  try {
+    const response = await apiFetch(`/api/dashboard/students/${encodeURIComponent(studentId)}/diagnosis?exercise_id=${encodeURIComponent(exerciseId)}`);
+    if (requestId !== diagnosisRequest || panel.hidden) return;
+    if (!response || typeof response !== "object") throw new Error("Diagnòstic no disponible");
+    if (response.diagnosis) {
+      renderTimeline(response.attempts);
+      renderDiagnosis(response.diagnosis);
+    } else {
+      renderFallbackTimeline(studentId, exerciseId);
+      renderDiagnosisUnavailable();
+    }
+  } catch (error) {
+    if (requestId !== diagnosisRequest || panel.hidden) return;
+    renderFallbackTimeline(studentId, exerciseId);
+    renderDiagnosisUnavailable();
+  }
+}
+
+function closeDiagnosis() {
+  diagnosisRequest += 1;
+  $("diagnosis-panel").hidden = true;
+  $("drawer-backdrop").hidden = true;
+  document.body.classList.remove("drawer-open");
+  if (focusBeforeDrawer instanceof HTMLElement) focusBeforeDrawer.focus();
+}
+
+$("btn-regenerar").addEventListener("click", () => loadInsight(true));
+$("close-diagnosis").addEventListener("click", closeDiagnosis);
+$("drawer-backdrop").addEventListener("click", closeDiagnosis);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !$("diagnosis-panel").hidden) closeDiagnosis();
+});
+
+$("btn-sortir").onclick = () => {
   localStorage.clear();
   location.href = "index.html";
 };
+
+initializeLoading();
+loadDashboard();
+loadInsight();
+window.setInterval(loadDashboard, 10000);
