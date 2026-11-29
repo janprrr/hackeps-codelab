@@ -449,11 +449,33 @@ button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; filter: no
 .material-card-heading { display: grid; gap: 0.25rem; overflow-wrap: anywhere; }
 .material-card-heading strong { font-size: 0.86rem; }
 .material-card-heading small { color: var(--apagat); font-size: 0.7rem; }
+.material-generation-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 0.6rem; margin-top: 0.75rem; padding: 0.7rem; background: var(--panell); border: 1px solid var(--borde); border-radius: 10px; }
+.material-generation-field { display: grid; gap: 0.25rem; margin: 0; color: var(--apagat); font-size: 0.7rem; font-weight: 700; }
+.material-generation-field select { width: 100%; min-width: 0; padding: 0.4rem 0.55rem; color: var(--text); background: var(--camp); border: 1px solid var(--borde); border-radius: 8px; font: inherit; }
 .material-card-actions { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.65rem; }
 .material-card-message { margin: 0.55rem 0 0; }
 .material-detail { margin-top: 0.7rem; padding: 0.8rem; overflow: auto; background: var(--panell); border: 1px solid var(--borde); border-radius: 10px; }
 .material-detail[hidden] { display: none; }
 .material-detail pre { max-height: 22rem; margin: 0; overflow: auto; color: var(--text); font: 0.78rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.draft-list { display: grid; gap: 0.7rem; }
+.draft-card { min-width: 0; padding: 1rem; background: var(--targeta); border: 1px solid var(--borde); border-radius: 12px; }
+.draft-card-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.draft-card-heading h3 { margin: 0; font-size: 0.95rem; overflow-wrap: anywhere; }
+.draft-concept { color: var(--accent); font-size: 0.72rem; font-weight: 700; }
+.draft-content { min-width: 0; }
+.draft-description { margin: 0.7rem 0; color: var(--apagat); font-size: 0.82rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.draft-subheading { margin: 0.8rem 0 0.35rem; font-size: 0.76rem; }
+.draft-buggy-code { max-height: 22rem; margin: 0; padding: 0.75rem; overflow: auto; color: var(--editor-text); background: var(--editor-bg); border: 1px solid var(--borde); border-radius: 9px; font: 0.76rem/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.draft-hints { display: grid; gap: 0.4rem; margin: 0; padding-left: 1.4rem; color: var(--apagat); font-size: 0.78rem; }
+.draft-hints li { padding-left: 0.2rem; }
+.draft-hints strong { display: block; color: var(--text); font-size: 0.7rem; }
+.draft-hints span { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+.draft-actions { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.8rem; }
+.draft-edit-form { display: grid; gap: 0.65rem; margin-top: 0.75rem; }
+.draft-edit-field { display: grid; gap: 0.3rem; margin: 0; color: var(--apagat); font-size: 0.72rem; font-weight: 700; }
+.draft-edit-field input, .draft-edit-field textarea { width: 100%; min-width: 0; padding: 0.55rem 0.65rem; color: var(--text); background: var(--camp); border: 1px solid var(--borde); border-radius: 8px; font: inherit; }
+.draft-edit-field textarea { min-height: 5rem; resize: vertical; }
+.draft-edit-hints { display: grid; gap: 0.55rem; }
 
 .ai-panel { position: relative; overflow: hidden; padding: clamp(1.2rem, 2.5vw, 2rem); color: var(--text); background: radial-gradient(ellipse at 92% 8%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 40%), linear-gradient(135deg, var(--panell), color-mix(in srgb, var(--accent) 5%, var(--panell))); border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--borde)); border-radius: calc(var(--radi) + 4px); box-shadow: 0 18px 48px color-mix(in srgb, var(--accent) 10%, transparent); }
 .ai-orbit { position: absolute; top: 2rem; right: 2rem; color: color-mix(in srgb, var(--accent) 22%, transparent); font-size: 5rem; line-height: 1; pointer-events: none; }

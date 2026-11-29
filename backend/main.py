@@ -10,6 +10,7 @@ from backend.routers import (
     attempts_router,
     auth_router,
     dashboard_router,
+    drafts_router,
     exercises_router,
     hints_router,
     materials_router,
@@ -31,6 +32,7 @@ app.include_router(attempts_router.router)
 app.include_router(hints_router.router)
 app.include_router(dashboard_router.router)
 app.include_router(materials_router.router)
+app.include_router(drafts_router.router)
 
 @app.get("/api/health")
 def health() -> dict[str, str]:
