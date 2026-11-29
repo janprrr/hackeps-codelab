@@ -116,18 +116,22 @@ function actualitzaBotoPista() {
 
 // ---------- ESDEVENIMENTS ----------
 btnExecutar.addEventListener("click", async () => {
+  if (window.Mascota && window.Mascota.estat) window.Mascota.estat("pensant");
   btnExecutar.disabled = true;
   caixaResultat.innerHTML = `<div class="resultat">Comprovant...</div>`;
   try {
     mostraResultat(await executaCodi(codi.value));
+    if (window.Mascota && window.Mascota.estat) window.Mascota.estat(caixaResultat.querySelector(".resultat.ok") ? "content" : "animant");
   } catch (error) {
     console.error(error);
     caixaResultat.innerHTML = `<div class="resultat ko">No s'ha pogut comprovar el codi. Torna-ho a provar.</div>`;
+    if (window.Mascota && window.Mascota.estat) window.Mascota.estat("repos");
   }
   btnExecutar.disabled = false;
 });
 
 btnPista.addEventListener("click", async () => {
+  if (window.Mascota && window.Mascota.estat) window.Mascota.estat("pista");
   btnPista.disabled = true;
   try {
     const r = await demanaPista();
