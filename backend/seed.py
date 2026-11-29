@@ -44,7 +44,10 @@ def seed_data(db: Session, demo_passwords: bool = False) -> List[Tuple[str, str]
             if not demo_passwords:
                 credentials.append((username, password))
 
-    for exercise_path in sorted(EXERCISES_DIR.glob("*.json")):
+    for exercise_path in sorted(
+        EXERCISES_DIR.glob("*.json"),
+        key=lambda path: int(path.stem.split("_", 1)[0][2:]),
+    ):
         with exercise_path.open("r", encoding="utf-8") as exercise_file:
             exercise_data: Dict[str, object] = json.load(exercise_file)
 

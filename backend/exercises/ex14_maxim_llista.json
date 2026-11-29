@@ -1,0 +1,25 @@
+{
+  "slug": "ex14_maxim_llista",
+  "title": "Màxim d'una llista",
+  "concept": "algoritmes",
+  "description": "Aquesta funció hauria de retornar el valor més gran d'una llista, però pot donar un resultat que no hi apareix.",
+  "buggy_code": "def maxim_llista(valors):\n    if not valors:\n        return None\n    maxim = 0\n    for valor in valors:\n        if valor > maxim:\n            maxim = valor\n    return maxim\n",
+  "function_name": "maxim_llista",
+  "tests": [
+    {"args": [[-4, -2, -9]], "expected": -2},
+    {"args": [[2, 5, 3]], "expected": 5},
+    {"args": [[]], "expected": null},
+    {"args": [[-1]], "expected": -1}
+  ],
+  "hints": {
+    "1": "Prova amb una llista formada només per valors negatius.",
+    "2": "Fixa't en quin valor es fa servir com a candidat abans de recórrer la llista.",
+    "3": "El valor inicial del candidat ha de poder comparar-se correctament amb tots els elements."
+  },
+  "error_types": [
+    "valor_inicial_incorrecte",
+    "llista_buida_no_gestionada",
+    "comparacio_incorrecta",
+    "other"
+  ]
+}

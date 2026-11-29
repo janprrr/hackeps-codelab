@@ -1,0 +1,25 @@
+{
+  "slug": "ex12_filtra_parells",
+  "title": "Filtrar nombres parells",
+  "concept": "llistes",
+  "description": "Aquesta funció hauria de retornar una llista amb els valors parells, però hi apareixen elements equivocats.",
+  "buggy_code": "def filtra_parells(valors):\n    resultat = []\n    for valor in valors:\n        if valor % 2 != 0:\n            resultat.append(valor)\n    return resultat\n",
+  "function_name": "filtra_parells",
+  "tests": [
+    {"args": [[1, 2, 4, 5]], "expected": [2, 4]},
+    {"args": [[]], "expected": []},
+    {"args": [[-3, 0, 7]], "expected": [0]},
+    {"args": [[6]], "expected": [6]}
+  ],
+  "hints": {
+    "1": "Prova amb una llista que barregi nombres parells i senars.",
+    "2": "Revisa la condició que decideix quins valors s'afegeixen al resultat.",
+    "3": "La paritat es pot identificar observant el residu en dividir per dos."
+  },
+  "error_types": [
+    "filtre_invertit",
+    "operador_modul_incorrecte",
+    "llista_resultat_incorrecta",
+    "other"
+  ]
+}

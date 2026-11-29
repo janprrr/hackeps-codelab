@@ -65,3 +65,19 @@ Les entrades de les fases següents s’afegiran quan cada fase s’hagi executa
 - **Proves i resultat:** `python -m unittest discover` no s’ha pogut executar perquè `python` no és al `PATH`; `.venv/bin/python -m unittest discover` ha trobat 0 tests des de l’arrel; `.venv/bin/python -m unittest discover -s backend/tests` passa (34 tests). `git diff --stat` mostra només els quatre JS autoritzats i aquest log.
 - **No verificat:** no s’ha executat el navegador, tal com s’ha demanat.
 - **Fora d’abast per evitar conflictes:** no s’han modificat `teacher.html`, `api.js`, CSS ni `backend/`; tampoc s’han afegit diagnòstic ni `class-insight`, perquè els endpoints no existeixen.
+
+## Fase 7 — Catàleg de 15 exercicis i mètriques per tema
+
+- **Fitxers creats/modificats:** nous `backend/exercises/ex6_condicio_interval.json`–`ex15_ordre_creixent.json` i `backend/tests/test_exercise_catalog.py`; modificats `backend/seed.py`, `backend/seed_demo.py`, `backend/services/stats_service.py`, `backend/tests/test_attempts.py`, `backend/tests/test_seed_demo.py`, `backend/tests/test_dashboard.py`, `backend/tests/test_exercises_router.py` i aquest log.
+- **Exercicis nous (títol — tema):** Dins de l'interval — `condicionals`; Producte fins a N — `bucles`; Afegir una bonificació i Intercanviar dos valors — `variables`; Suma d'una llista, Comptar ocurrències i Filtrar nombres parells — `llistes`; Cerca en una llista, Màxim d'una llista i Ordenar en ordre creixent — `algoritmes`.
+- **Canvis:** el seed carrega els 15 exercicis per prefix numèric; el seed demo és idempotent, manté els patrons requerits i completa els primers nou exercicis de l'alumne 5. El dashboard preserva els camps existents i afegeix `by_concept`; `success_rate` és la fracció de complecions sobre el total de parelles alumne-exercici del tema i `students_done` suma les complecions per exercici. `concept` ja era present a cada exercici. No s'ha canviat l'esquema de BD ni els cinc JSON existents.
+- **Proves i resultat:** `.venv/bin/python -m unittest discover -s backend/tests` passa (36 proves); valida els 15 JSON, runner, referències privades a les proves, seed/idempotència, privacitat i agregació per tema. `git diff --check` passa; `git status --short` mostra només fitxers dins de `backend/` i aquest log.
+- **No verificat:** no s'ha executat el seed contra `codelab.db` ni s'ha provat una base persistent o un servei desplegat; la suite utilitza SQLite en memòria. No s'ha canviat cap dada persistent.
+- **Fora d'abast:** no s'han modificat `backend/exercises/ex1_...json`–`ex5_...json`, cap fitxer fora de `backend/` excepte aquest log, ni cap fitxer de `frontend/`.
+
+## Fase 8 — Llista d'exercicis agrupada per tema
+
+- **Fitxers modificats i línies:** `frontend/js/student.js` (34–56); `docs/junie-log.md` (78–83).
+- **Canvis:** grups en ordre fix, temes desconeguts al final, progrés `fets/total` per bloc i targetes existents en ordre d'API. Es conserven el progrés general, els clics i la lògica d'estat/intents; els capçals reutilitzen `h2` i `.subtitol` amb `grid-column` en línia, sense editar HTML/CSS.
+- **Verificació:** `git diff --stat -- frontend/js/student.js docs/junie-log.md` mostra només aquests dos fitxers; el `git diff --stat` global inclou també canvis previs a `backend/` (9 fitxers versionats en total). El navegador no s'ha executat, tal com s'ha demanat.
+- **No verificat:** no s'ha comprovat la presentació al navegador; la llista buida i el tractament d'error de l'API s'han deixat intactes per inspecció del codi.

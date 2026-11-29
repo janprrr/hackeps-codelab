@@ -1,0 +1,25 @@
+{
+  "slug": "ex6_condicio_interval",
+  "title": "Dins de l'interval",
+  "concept": "condicionals",
+  "description": "Aquesta funció hauria d'indicar si un valor pertany a l'interval indicat, però de vegades accepta valors que en queden fora.",
+  "buggy_code": "def esta_en_interval(valor):\n    if valor >= 1 or valor <= 10:\n        return True\n    return False\n",
+  "function_name": "esta_en_interval",
+  "tests": [
+    {"args": [3], "expected": true},
+    {"args": [0], "expected": false},
+    {"args": [10], "expected": true},
+    {"args": [11], "expected": false}
+  ],
+  "hints": {
+    "1": "Prova també valors que quedin lluny de l'interval.",
+    "2": "Fixa't en la decisió que es pren quan només un dels extrems es compleix.",
+    "3": "Per pertànyer a un interval, els seus límits s'han de considerar alhora."
+  },
+  "error_types": [
+    "operador_logic_incorrecte",
+    "limit_incorrecte",
+    "condicio_invertida",
+    "other"
+  ]
+}

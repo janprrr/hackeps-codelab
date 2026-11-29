@@ -10,6 +10,7 @@ from backend.models import Attempt, Exercise, HintUsage, User
 from backend.seed import DEMO_USERS, seed_data
 
 SIMULATED_SUMMARY_PREFIX = "Intent simulat del seed demo: "
+SIMULATED_SUBMITTED_CODE = "# Intent simulat pel seed demo; no s'executa.\n"
 ERROR_SUMMARIES = {
     "off_by_one": "El recompte del bucle queda desplaçat en un pas.",
     "assignacio_vs_comparacio": "La condició no està fent la comparació esperada.",
@@ -53,6 +54,10 @@ ATTEMPT_PLAN: Dict[str, Dict[str, List[Tuple[bool, Optional[str]]]]] = {
         "ex3_condicio_invertida": [(True, None)],
         "ex4_variable_no_inicialitzada": [(True, None)],
         "ex5_bucle_infinit": [(True, None)],
+        "ex6_condicio_interval": [(True, None)],
+        "ex7_producte_fins": [(True, None)],
+        "ex8_afegir_bonus": [(True, None)],
+        "ex9_intercanviar_valors": [(True, None)],
     },
 }
 
@@ -67,12 +72,6 @@ HINT_PLAN: Dict[Tuple[str, str], Tuple[int, ...]] = {
 
 
 def seed_demo_data(db: Session) -> int:
-    existing_seed_attempt = db.scalar(
-        select(Attempt.id).where(Attempt.ai_summary.startswith(SIMULATED_SUMMARY_PREFIX)).limit(1)
-    )
-    if existing_seed_attempt is not None:
-        return 0
-
     student_usernames = [username for username, _, role in DEMO_USERS if role == "student"]
     students = db.scalars(
         select(User).where(User.role == "student", User.username.in_(student_usernames))
@@ -87,34 +86,46 @@ def seed_demo_data(db: Session) -> int:
     if not requested_slugs.issubset(exercises_by_slug):
         raise ValueError("Seed demo exercises are missing; run backend.seed first.")
 
-    hint_counts = {key: len(levels) for key, levels in HINT_PLAN.items()}
+    existing_demo_attempts = db.scalars(
+        select(Attempt).where(
+            (Attempt.submitted_code == SIMULATED_SUBMITTED_CODE)
+            | Attempt.ai_summary.startswith(SIMULATED_SUMMARY_PREFIX)
+        )
+    ).all()
+    attempts_by_student_exercise: Dict[Tuple[int, int], int] = {}
+    for attempt in existing_demo_attempts:
+        key = (attempt.user_id, attempt.exercise_id)
+        attempts_by_student_exercise[key] = attempts_by_student_exercise.get(key, 0) + 1
+
+    existing_hints = {
+        (user_id, exercise_id, level)
+        for user_id, exercise_id, level in db.execute(
+            select(HintUsage.user_id, HintUsage.exercise_id, HintUsage.level)
+        ).all()
+    }
     db.add_all(
         [
-            HintUsage(
-                user_id=students_by_username[username].id,
-                exercise_id=exercises_by_slug[slug].id,
-                level=level,
-            )
+            HintUsage(user_id=students_by_username[username].id, exercise_id=exercises_by_slug[slug].id, level=level)
             for (username, slug), levels in HINT_PLAN.items()
             for level in levels
+            if (students_by_username[username].id, exercises_by_slug[slug].id, level) not in existing_hints
         ]
     )
 
+    hint_counts = {key: len(levels) for key, levels in HINT_PLAN.items()}
     attempts = []
     for username, exercise_plan in ATTEMPT_PLAN.items():
         for slug, outcomes in exercise_plan.items():
             exercise = exercises_by_slug[slug]
             tests_total = len(json.loads(exercise.tests_json))
-            for passed, error_type in outcomes:
+            student_id = students_by_username[username].id
+            existing_count = attempts_by_student_exercise.get((student_id, exercise.id), 0)
+            for passed, error_type in outcomes[existing_count:]:
                 attempts.append(
                     Attempt(
-                        user_id=students_by_username[username].id,
+                        user_id=student_id,
                         exercise_id=exercise.id,
-                        submitted_code=(
-                            "# Intent simulat pel seed demo; no s'executa.\n"
-                            if passed
-                            else exercise.buggy_code
-                        ),
+                        submitted_code=SIMULATED_SUBMITTED_CODE if passed else exercise.buggy_code,
                         passed=passed,
                         tests_passed=tests_total if passed else max(0, tests_total - 1),
                         tests_total=tests_total,
