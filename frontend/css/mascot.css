@@ -1,4 +1,8 @@
 :root {
+  /* Mida i separació de Bit: ajustables per mantenir-la fora del contingut. */
+  --mascota-mida: clamp(6rem, 9vw, 7.5rem);
+  --mascota-marge-dreta: 5vw;
+  --mascota-marge-inferior: 6vh;
   --bit-shell: #bac5df;
   --bit-face: #202a46;
   --bit-eye: #ff6b9b;
@@ -14,18 +18,18 @@
 
 .mascota {
   position: fixed;
-  right: clamp(1.25rem, 2vw, 1.5rem);
-  bottom: clamp(1.25rem, 2vh, 1.5rem);
+  right: var(--mascota-marge-dreta);
+  bottom: var(--mascota-marge-inferior);
   z-index: 20;
-  width: 100px;
-  height: 116px;
+  width: var(--mascota-mida);
+  aspect-ratio: 25 / 29;
   pointer-events: none;
 }
-.mascota-visual { position: absolute; right: 0; bottom: 0; width: 92px; height: 100px; pointer-events: none; }
+.mascota-visual { position: absolute; right: 0; bottom: 0; width: var(--mascota-mida); height: var(--mascota-mida); pointer-events: none; }
 .mascota-bafarada {
   position: absolute;
   right: 15px;
-  bottom: 88px;
+  bottom: calc(var(--mascota-mida) - 0.25rem);
   width: max-content;
   max-width: min(190px, 54vw);
   padding: 0.45rem 0.65rem;
@@ -43,7 +47,7 @@
   transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s;
 }
 .mascota-bafarada.is-visible { opacity: 1; transform: translateY(0); visibility: visible; }
-.bit-svg { display: block; width: 92px; height: 92px; overflow: visible; }
+.bit-svg { display: block; width: var(--mascota-mida); height: var(--mascota-mida); overflow: visible; }
 .bit-figura { transform-box: fill-box; transform-origin: center bottom; transition: transform 0.45s ease; }
 .bit-cos { fill: var(--bit-shell); stroke: var(--bit-face); stroke-width: 2; }
 .bit-panell { fill: var(--bit-face); stroke: color-mix(in srgb, var(--bit-face) 60%, var(--bit-shell)); stroke-width: 1; }
@@ -108,10 +112,9 @@
 @keyframes bit-z { 0%, 100% { opacity: 0.45; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
 
 @media (max-width: 699px) {
-  .mascota { display: block; right: 0.5rem; bottom: 0.5rem; width: 72px; height: 80px; }
-  .mascota-visual { width: 64px; height: 68px; }
-  .bit-svg { width: 64px; height: 64px; }
-  .mascota-bafarada { right: 4px; bottom: 62px; }
+  :root { --mascota-mida: 72px; --mascota-marge-dreta: 0.5rem; --mascota-marge-inferior: 0.5rem; }
+  .mascota { display: block; }
+  .mascota-bafarada { right: 4px; }
   .mascota-toggle { width: 1.55rem; height: 1.55rem; }
 }
 @media (prefers-reduced-motion: reduce) {
