@@ -14,8 +14,8 @@
 
 .mascota {
   position: fixed;
-  right: clamp(0.75rem, 2vw, 1.5rem);
-  bottom: clamp(0.75rem, 2vh, 1.5rem);
+  right: clamp(1.25rem, 2vw, 1.5rem);
+  bottom: clamp(1.25rem, 2vh, 1.5rem);
   z-index: 20;
   width: 100px;
   height: 116px;
@@ -70,6 +70,7 @@
 .mascota-robot[data-state="animant"] .bit-figura { animation: bit-anima 1.1s ease-in-out 1; }
 .mascota-robot[data-state="pista"] .bit-figura { transform: translateX(-12px); }
 .mascota-robot[data-state="pista"] .bit-bombeta { display: block; animation: bit-bombeta 1.2s ease-in-out 2; }
+.mascota-robot[data-state="pista"] .bit-bracos { transform-box: fill-box; transform-origin: center; animation: bit-assenyala 3s ease-in-out 1; }
 .mascota-robot[data-state="adormit"] .bit-ulls { opacity: 0; }
 .mascota-robot[data-state="adormit"] .bit-ulls-tancats, .mascota-robot[data-state="adormit"] .bit-z { display: block; }
 .mascota-robot[data-state="adormit"] .bit-ulls-tancats { opacity: 1; }
@@ -101,13 +102,20 @@
 @keyframes bit-pulsa { 0%, 100% { opacity: 0.7; transform: scale(1); } 50% { opacity: 1; transform: scale(1.15); } }
 @keyframes bit-salta { 0%, 100% { transform: translateY(0); } 42% { transform: translateY(-10px); } 72% { transform: translateY(1px); } }
 @keyframes bit-brilla { 0% { opacity: 0; transform: scale(0.5); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(1.35); } }
-@keyframes bit-anima { 0%, 100% { transform: rotate(0); } 35% { transform: rotate(-7deg); } 70% { transform: rotate(3deg); } }
-@keyframes bit-bombeta { 0%, 100% { filter: drop-shadow(0 0 0 transparent); } 50% { filter: drop-shadow(0 0 5px var(--groc)); } }
+@keyframes bit-anima { 0%, 100% { transform: rotate(0) translateY(0); } 35% { transform: rotate(-7deg) translateY(-3px); } 58% { transform: rotate(-4deg) translateY(-8px); } 78% { transform: rotate(2deg) translateY(-1px); } }
+@keyframes bit-bombeta { 0%, 100% { opacity: 0.78; transform: scale(0.96); } 50% { opacity: 1; transform: scale(1.06); } }
+@keyframes bit-assenyala { 0%, 100% { transform: rotate(0); } 25%, 75% { transform: rotate(-7deg) translateY(-1px); } }
 @keyframes bit-z { 0%, 100% { opacity: 0.45; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
 
-@media (max-width: 700px) {
-  .mascota { display: none; }
+@media (max-width: 699px) {
+  .mascota { display: block; right: 0.5rem; bottom: 0.5rem; width: 72px; height: 80px; }
+  .mascota-visual { width: 64px; height: 68px; }
+  .bit-svg { width: 64px; height: 64px; }
+  .mascota-bafarada { right: 4px; bottom: 62px; }
+  .mascota-toggle { width: 1.55rem; height: 1.55rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mascota *, .mascota *::before, .mascota *::after { animation: none !important; transition: none !important; }
+  .mascota-robot[data-state="content"] .bit-brillants { opacity: 0; }
+  .mascota-robot[data-state="pista"] .bit-figura { transform: none; }
 }
