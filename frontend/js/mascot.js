@@ -26,6 +26,7 @@
   let darrerDesplaçament = -Infinity;
   let animacióDesplaçament;
   let desplaçamentEnCua;
+  let esperaDesplaçament;
   let inicialitzada = false;
 
   function mostraBafarada(estat) {
@@ -110,7 +111,7 @@
     animacióDesplaçament = null;
     const següent = desplaçamentEnCua;
     desplaçamentEnCua = null;
-    if (següent) iniciaDesplaçament(següent);
+    if (següent) gestionaDesplaçament(següent);
   }
 
   function tornaAlRacó() {
@@ -242,11 +243,15 @@
     const ésDesplaçament = Object.prototype.hasOwnProperty.call(durades, estat);
     if (!ésDesplaçament) {
       desplaçamentEnCua = null;
+      clearTimeout(esperaDesplaçament);
+      esperaDesplaçament = null;
       tornaAlRacó();
       return;
     }
     if (!visible() || movimentReduït()) {
       desplaçamentEnCua = null;
+      clearTimeout(esperaDesplaçament);
+      esperaDesplaçament = null;
       if (animacióDesplaçament && visible()) tornaAlRacó();
       else if (animacióDesplaçament) {
         animacióDesplaçament.cancel();
@@ -254,8 +259,23 @@
       }
       return;
     }
-    if (Date.now() - darrerDesplaçament < tempsEntreDesplaçaments) {
+    const espera = tempsEntreDesplaçaments - (Date.now() - darrerDesplaçament);
+    if (espera > 0) {
+      if (estat === "pista") {
+        desplaçamentEnCua = estat;
+        if (animacióDesplaçament) tornaAlRacó();
+        clearTimeout(esperaDesplaçament);
+        esperaDesplaçament = setTimeout(() => {
+          esperaDesplaçament = null;
+          if (desplaçamentEnCua !== estat) return;
+          desplaçamentEnCua = null;
+          gestionaDesplaçament(estat);
+        }, espera);
+        return;
+      }
       desplaçamentEnCua = null;
+      clearTimeout(esperaDesplaçament);
+      esperaDesplaçament = null;
       tornaAlRacó();
       return;
     }
@@ -269,6 +289,8 @@
 
   function aturaDesplaçament() {
     desplaçamentEnCua = null;
+    clearTimeout(esperaDesplaçament);
+    esperaDesplaçament = null;
     if (animacióDesplaçament) animacióDesplaçament.cancel();
     animacióDesplaçament = null;
   }
@@ -325,6 +347,8 @@
 
     window.addEventListener("resize", () => {
       desplaçamentEnCua = null;
+      clearTimeout(esperaDesplaçament);
+      esperaDesplaçament = null;
       tornaAlRacó();
     });
 

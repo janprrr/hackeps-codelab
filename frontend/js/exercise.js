@@ -172,7 +172,7 @@ btnExecutar.addEventListener("click", async () => {
   try {
     resultatActual = await executaCodi(codi.value);
     renderResultat();
-    if (window.Mascota && window.Mascota.estat) window.Mascota.estat(caixaResultat.querySelector(".resultat.ok") ? "content" : "animant");
+    if (window.Mascota && window.Mascota.estat) window.Mascota.estat(resultatActual.passed ? "content" : "animant");
   } catch (error) {
     console.error(error);
     resultatError = "exercise.errorCheck";
