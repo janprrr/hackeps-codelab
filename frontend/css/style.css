@@ -154,14 +154,24 @@ body.login { display: grid; grid-template-columns: 1fr 1fr; }
 }
 .pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 
-.logo-escena { position: relative; display: flex; align-items: center; align-self: flex-start; }
+.logo-escena {
+  position: relative;
+  display: grid;
+  grid-template-columns: 104px auto;
+  grid-template-areas: "marca marca" "logo flux";
+  align-items: center;
+  align-self: flex-start;
+  row-gap: 0.35rem;
+}
 .logo-gran {
+  grid-area: logo;
   display: block; width: 104px; height: 104px; object-fit: contain;
   filter: drop-shadow(0 10px 24px var(--resplendor));
   animation: logo-flota 6s ease-in-out infinite;
 }
+.logo-escena .marca-nom { grid-area: marca; }
 /* Flux de barres a la dreta de la icona (molt subtil) */
-.flux { position: relative; width: 200px; height: 78px; margin-left: 0.4rem; pointer-events: none; }
+.flux { grid-area: flux; position: relative; width: 200px; height: 78px; margin-left: 0.4rem; pointer-events: none; }
 .flux span {
   position: absolute; left: 0; height: 5px; border-radius: 3px;
   background: var(--degradat); opacity: 0;
@@ -212,12 +222,24 @@ body.login { display: grid; grid-template-columns: 1fr 1fr; }
 .marca { display: flex; align-items: center; gap: 0.65rem; font-weight: 800; font-size: 1.3rem; }
 
 .marca .logo { width: 38px; height: 38px; object-fit: contain; }
+.marca-nom {
+  color: var(--accent);
+  background: var(--degradat);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-size: clamp(2.2rem, 3.8vw, 3rem);
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  margin-bottom: 6.7rem;
+}
+.marca-card .marca-nom { font-size: 1.6rem; letter-spacing: 0.08em; }
 .marca-card { display: none; margin-bottom: 1.4rem; }
 
 @media (max-width: 900px) {
   body.login { grid-template-columns: 1fr; }
   .login-hero { display: none; }
-  .marca-card { display: flex; }
+  .marca-card { display: flex; flex-direction: column-reverse; align-items: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) {
   button, body { transition: none; }
