@@ -27,6 +27,16 @@ _FORBIDDEN = re.compile(
     r"delattr|breakpoint|subprocess|os|sys)\b"
 )
 _ERROR_TYPE = re.compile(r"^[a-z][a-z0-9_]{1,40}$")
+_INPUT_TYPES = {"integer", "number", "string", "boolean", "array", "object", "null"}
+_INPUT_TYPE_LABELS = {
+    "integer": "enter",
+    "number": "nombre",
+    "string": "cadena de text",
+    "boolean": "booleà",
+    "array": "llista",
+    "object": "diccionari",
+    "null": "valor nul",
+}
 
 SYSTEM_PROMPT = """Ets un assistent que ajuda un professor de programació a crear exercicis de tipus \
 "troba i corregeix l'error" en Python. A partir del MATERIAL del professor, crea exercicis que treballin \
@@ -39,12 +49,18 @@ material. El primer `def` del codi ha de ser la funció a corregir (sense funcio
 mateix nom. (Només el professor veurà la solució.)
 - Sense imports, sense input()/print(), sense fitxers, sense aleatorietat ni temps. Funcions pures i \
 deterministes que retornen un valor.
+- `input_types` és una llista de llistes: cada llista interior declara els tipus admesos per un argument \
+posicional (`integer`, `number`, `string`, `boolean`, `array`, `object` o `null`), p. ex. \
+`[["integer"], ["string", "null"]]`. La descripció no ha de contradir aquests tipus; el sistema hi afegirà \
+una línia explícita amb el contracte d'entrada.
 - Entre 3 i 5 tests per exercici que cobreixin casos límit. `args_json` és la llista d'arguments com a text \
 JSON (p. ex. "[3]") i `expected_json` és el valor que retorna la SOLUCIÓ, com a text JSON (p. ex. "6"). Els \
-tests han de FALLAR amb buggy_code i PASSAR amb solution_code.
+tests han de FALLAR amb buggy_code i PASSAR amb solution_code. Tots els arguments dels tests han de \
+respectar exactament els tipus declarats a `input_types`; no provis tipus d'entrada que l'enunciat no admeti.
 - Tres pistes progressives en català: hint_1 molt general, hint_2 més concreta, hint_3 gairebé directa però \
 MAI el codi corregit ni cap línia de codi de la solució.
-- `description`: enunciat en català que explica què ha de fer la funció, sense revelar l'error.
+- `description`: enunciat en català que explica què ha de fer la funció, sense revelar l'error ni contradir \
+els tipus d'entrada.
 - `concept`: un d'aquests quan encaixi: condicionals, bucles, variables, llistes, algoritmes (si no, una \
 sola paraula en minúscula).
 - `error_types`: 1 a 3 etiquetes en snake_case amb errors típics d'aquest exercici, i sempre "other" al final.
@@ -74,6 +90,10 @@ def _response_format() -> dict:
         "type": "object",
         "properties": {
             "title": text, "concept": text, "description": text,
+            "input_types": {
+                "type": "array",
+                "items": {"type": "array", "items": {"type": "string", "enum": sorted(_INPUT_TYPES)}},
+            },
             "buggy_code": text, "solution_code": text,
             "tests": {
                 "type": "array",
@@ -87,7 +107,7 @@ def _response_format() -> dict:
             "hint_1": text, "hint_2": text, "hint_3": text,
             "error_types": {"type": "array", "items": text},
         },
-        "required": ["title", "concept", "description", "buggy_code", "solution_code",
+        "required": ["title", "concept", "description", "input_types", "buggy_code", "solution_code",
                      "tests", "hint_1", "hint_2", "hint_3", "error_types"],
         "additionalProperties": False,
     }
@@ -149,6 +169,78 @@ def _text(raw: dict, key: str, max_len: int) -> str:
     return value
 
 
+def _normalize_input_types(raw: Any) -> list[list[str]]:
+    if not isinstance(raw, list):
+        raise ValueError("cal declarar els tipus d'entrada")
+    input_types = []
+    for argument_types in raw:
+        if not isinstance(argument_types, list) or not argument_types:
+            raise ValueError("cada argument ha de declarar almenys un tipus d'entrada")
+        if any(not isinstance(type_name, str) or type_name not in _INPUT_TYPES for type_name in argument_types):
+            raise ValueError("hi ha un tipus d'entrada no admès")
+        input_types.append(list(dict.fromkeys(argument_types)))
+    return input_types
+
+
+def _matches_input_type(value: Any, type_name: str) -> bool:
+    if type_name == "integer":
+        return type(value) is int
+    if type_name == "number":
+        return type(value) in (int, float)
+    if type_name == "string":
+        return isinstance(value, str)
+    if type_name == "boolean":
+        return type(value) is bool
+    if type_name == "array":
+        return isinstance(value, list)
+    if type_name == "object":
+        return isinstance(value, dict)
+    return value is None
+
+
+def _validate_test_input_types(input_types: list[list[str]], tests: list[dict]) -> None:
+    for test in tests:
+        args = test["args"]
+        if len(args) != len(input_types) or any(
+            not any(_matches_input_type(value, type_name) for type_name in allowed_types)
+            for value, allowed_types in zip(args, input_types)
+        ):
+            raise ValueError("els tests no respecten els tipus d'entrada declarats")
+
+
+def _input_contract_text(input_types: list[list[str]]) -> str:
+    if not input_types:
+        return "Tipus d'entrada: cap."
+    labels = [" o ".join(_INPUT_TYPE_LABELS[type_name] for type_name in types) for types in input_types]
+    return f"Tipus d'entrada (per argument, en ordre): {'; '.join(labels)}."
+
+
+def _input_types_from_description(description: Any) -> Optional[list[list[str]]]:
+    if not isinstance(description, str):
+        return None
+    no_arguments = "Tipus d'entrada: cap."
+    if no_arguments in description:
+        return []
+
+    marker = "Tipus d'entrada (per argument, en ordre): "
+    if marker not in description:
+        return None
+    contract = description.rsplit(marker, 1)[1].split(".", 1)[0]
+    if not contract:
+        raise ValueError("el contracte d'entrada no és vàlid")
+    type_names_by_label = {label: type_name for type_name, label in _INPUT_TYPE_LABELS.items()}
+    input_types = []
+    for argument in contract.split("; "):
+        allowed_types = []
+        for label in argument.split(" o "):
+            type_name = type_names_by_label.get(label)
+            if type_name is None:
+                raise ValueError("el contracte d'entrada no és vàlid")
+            allowed_types.append(type_name)
+        input_types.append(allowed_types)
+    return input_types
+
+
 def normalize_candidate(raw: Any) -> dict:
     """Converteix la proposta de la IA al format dels exercicis. Llança ValueError si és invàlida."""
     if not isinstance(raw, dict):
@@ -168,16 +260,25 @@ def normalize_candidate(raw: Any) -> dict:
             raise ValueError("els arguments d'un test han de ser una llista")
         tests.append({"args": args, "expected": expected})
 
+    input_types = _normalize_input_types(raw.get("input_types"))
+    _validate_test_input_types(input_types, tests)
+
     error_types = []
     for item in (raw.get("error_types") or []):
         if isinstance(item, str) and _ERROR_TYPE.match(item) and item != "other" and item not in error_types:
             error_types.append(item)
     error_types = error_types[:3] + ["other"]
 
+    description = _text(raw, "description", 800)
+    description = f"{description} {_input_contract_text(input_types)}"
+    if len(description) > 800:
+        raise ValueError("'description' és massa llarg amb el contracte d'entrada")
+
     return {
         "title": _text(raw, "title", 120),
         "concept": _text(raw, "concept", 50).lower(),
-        "description": _text(raw, "description", 800),
+        "description": description,
+        "input_types": input_types,
         "buggy_code": _text(raw, "buggy_code", MAX_CODE_CHARS) + "\n",
         "solution_code": _text(raw, "solution_code", MAX_CODE_CHARS) + "\n",
         "tests": tests,
@@ -198,6 +299,13 @@ def check_edited_draft(data: dict) -> dict:
             raise ValueError("un test no té el format {args: [...], expected: ...}")
         clean_tests.append({"args": test["args"], "expected": test["expected"]})
 
+    input_types = data.get("input_types")
+    if input_types is None:
+        input_types = _input_types_from_description(data.get("description", ""))
+    if input_types is not None:
+        input_types = _normalize_input_types(input_types)
+        _validate_test_input_types(input_types, clean_tests)
+
     hints = data.get("hints")
     if not isinstance(hints, dict) or set(hints) != {"1", "2", "3"}:
         raise ValueError("calen exactament les pistes 1, 2 i 3")
@@ -211,7 +319,7 @@ def check_edited_draft(data: dict) -> dict:
     if len(error_types) > 4:
         raise ValueError("massa etiquetes d'error (màxim 4 més 'other')")
 
-    return {
+    clean = {
         "title": _text(data, "title", 120),
         "concept": _text(data, "concept", 50).lower(),
         "description": _text(data, "description", 800),
@@ -221,6 +329,9 @@ def check_edited_draft(data: dict) -> dict:
         "hints": {key: _text(hints, key, 300) for key in ("1", "2", "3")},
         "error_types": error_types + ["other"],
     }
+    if input_types is not None:
+        clean["input_types"] = input_types
+    return clean
 
 
 def slugify(title: str) -> str:
@@ -241,6 +352,12 @@ def validate_draft(draft: dict) -> None:
         raise ValueError("el codi no defineix cap funció")
     if name != buggy_name:
         raise ValueError("el codi amb error i la solució tenen noms de funció diferents")
+
+    input_types = draft.get("input_types")
+    if input_types is None:
+        input_types = _input_types_from_description(draft.get("description", ""))
+    if input_types is not None:
+        _validate_test_input_types(input_types, draft["tests"])
 
     if not run_tests(draft["solution_code"], name, draft["tests"])["passed"]:
         raise ValueError("la solució proposada no passa els propis tests")

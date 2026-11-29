@@ -32,7 +32,7 @@
   function mostraBafarada(estat) {
     const ara = Date.now();
     const opcions = missatges[estat];
-    if (!bafarada || !opcions || ara - darreraBafarada < 6000) return;
+    if (!bafarada || !opcions || (estat !== "content" && ara - darreraBafarada < 6000)) return;
     darreraBafarada = ara;
     clauBafarada = opcions[Math.floor(Math.random() * opcions.length)];
     bafarada.textContent = window.t ? window.t(clauBafarada) : clauBafarada;

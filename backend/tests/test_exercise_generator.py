@@ -13,6 +13,7 @@ def raw_candidate(**changes):
     """Una proposta de la IA correcta (format del schema), amb canvis opcionals."""
     raw = {
         "title": "Suma fins a N", "concept": "Bucles", "description": "Suma els números de 1 a n.",
+        "input_types": [["integer"]],
         "buggy_code": BUGGY, "solution_code": SOLUTION,
         "tests": [
             {"args_json": "[3]", "expected_json": "6"},
@@ -30,6 +31,8 @@ class NormalizeTest(unittest.TestCase):
     def test_valid_candidate(self):
         draft = normalize_candidate(raw_candidate())
         self.assertEqual(draft["concept"], "bucles")
+        self.assertEqual(draft["input_types"], [["integer"]])
+        self.assertIn("Tipus d'entrada (per argument, en ordre): enter.", draft["description"])
         self.assertEqual(draft["tests"][0], {"args": [3], "expected": 6})
         self.assertEqual(draft["hints"]["3"], "range no inclou el valor final.")
         # etiquetes invàlides o repetides s'eliminen i "other" sempre és al final
@@ -47,6 +50,16 @@ class NormalizeTest(unittest.TestCase):
                 normalize_candidate(raw_candidate(**changes))
         with self.assertRaises(ValueError):
             normalize_candidate("no sóc un diccionari")
+
+    def test_rejects_tests_outside_the_declared_input_types(self):
+        candidate = raw_candidate(tests=[
+            {"args_json": "[3]", "expected_json": "6"},
+            {"args_json": '["5"]', "expected_json": "15"},
+            {"args_json": "[1]", "expected_json": "1"},
+        ])
+
+        with self.assertRaisesRegex(ValueError, "tipus d'entrada"):
+            normalize_candidate(candidate)
 
 
 class ValidateTest(unittest.TestCase):
@@ -126,6 +139,7 @@ class GenerateDraftsTest(unittest.TestCase):
         self.assertIn("BEGIN_UNTRUSTED_MATERIAL_", prompt)
         self.assertIn("END_UNTRUSTED_MATERIAL_", prompt)
         self.assertIn("bucles", prompt)
+        self.assertIn("input_types", eg.SYSTEM_PROMPT)
         self.assertLess(len(prompt), eg.MAX_PROMPT_CHARS + 500)
 
 
@@ -145,6 +159,17 @@ class EditedDraftTest(unittest.TestCase):
         clean = check_edited_draft(self.draft(tests=[{"args": [3], "expected": 99}] * 2 + [{"args": [1], "expected": 1}]))
         with self.assertRaises(ValueError):
             validate_draft(clean)      # la solució ja no passa els tests editats
+
+    def test_edit_with_test_outside_the_persisted_contract_is_rejected(self):
+        data = self.draft(tests=[
+            {"args": [3], "expected": 6},
+            {"args": ["5"], "expected": 15},
+            {"args": [1], "expected": 1},
+        ])
+        data.pop("input_types")
+
+        with self.assertRaisesRegex(ValueError, "tipus d'entrada"):
+            check_edited_draft(data)
 
     def test_structure_errors(self):
         for changes in (
