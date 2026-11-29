@@ -1,0 +1,25 @@
+{
+  "slug": "ex10_suma_llista",
+  "title": "Suma d'una llista",
+  "concept": "llistes",
+  "description": "Aquesta funció hauria de sumar tots els valors d'una llista, però el total no inclou tots els valors.",
+  "buggy_code": "def suma_llista(valors):\n    total = 0\n    for i in range(1, len(valors)):\n        total += valors[i]\n    return total\n",
+  "function_name": "suma_llista",
+  "tests": [
+    {"args": [[2, 3]], "expected": 5},
+    {"args": [[4]], "expected": 4},
+    {"args": [[]], "expected": 0},
+    {"args": [[-2, 5]], "expected": 3}
+  ],
+  "hints": {
+    "1": "Prova la funció amb una llista curta i amb una de buida.",
+    "2": "Revisa quines posicions de la llista es visiten al bucle.",
+    "3": "Els índexs d'una llista comencen a la primera posició, no després d'ella."
+  },
+  "error_types": [
+    "inici_de_bucle_incorrecte",
+    "indexacio_incorrecta",
+    "llista_buida_no_gestionada",
+    "other"
+  ]
+}

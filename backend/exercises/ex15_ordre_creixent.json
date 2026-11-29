@@ -1,0 +1,25 @@
+{
+  "slug": "ex15_ordre_creixent",
+  "title": "Ordenar en ordre creixent",
+  "concept": "algoritmes",
+  "description": "Aquesta funció hauria de retornar els valors en ordre creixent, però l'ordre obtingut no és el demanat.",
+  "buggy_code": "def ordena_creixent(valors):\n    resultat = list(valors)\n    for i in range(len(resultat)):\n        for j in range(len(resultat) - 1):\n            if resultat[j] < resultat[j + 1]:\n                resultat[j], resultat[j + 1] = resultat[j + 1], resultat[j]\n    return resultat\n",
+  "function_name": "ordena_creixent",
+  "tests": [
+    {"args": [[3, 1, 2]], "expected": [1, 2, 3]},
+    {"args": [[]], "expected": []},
+    {"args": [[0, -2, 4]], "expected": [-2, 0, 4]},
+    {"args": [[5, 5, 1]], "expected": [1, 5, 5]}
+  ],
+  "hints": {
+    "1": "Prova amb una seqüència desordenada i amb valors repetits.",
+    "2": "Fixa't en quina situació s'intercanvien dos valors consecutius.",
+    "3": "En ordenar de manera creixent, cada parella veïna ha de quedar en l'ordre adequat."
+  },
+  "error_types": [
+    "ordre_invertit",
+    "criteri_ordenacio_incorrecte",
+    "duplicats_eliminats",
+    "other"
+  ]
+}

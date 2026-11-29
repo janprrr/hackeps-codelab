@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Socra · Entrar</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+  <link rel="icon" href="img/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/tema.js"></script>
+</head>
+<body class="login">
+
+  <div class="tema-flotant">
+    <button id="btn-tema" type="button">☀️ Tema clar</button>
+  </div>
+
+  <section class="login-hero">
+    <span class="pill">Entorn acadèmic · Aula de programació</span>
+        <div class="logo-escena">
+      <img class="logo-gran" src="img/logo.png" alt="Socra">
+      <div class="flux" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+    </div>
+    <h2>Aprèn <em>pensant</em>, no copiant.</h2>
+    <p>Arregla programes amb pistes graduals, sense rebre mai la solució.
+       El professor veu en temps real on s'encalla la classe.</p>
+    <span class="nota-demo">Mode demo: escriu «profe» per veure el panell del professor.</span>
+  </section>
+
+  <main class="login-form">
+    <div class="formulari">
+      <div class="marca marca-card"><span class="logo">S</span> Socra</div>
+      <h1>Inicia sessió</h1>
+      <p class="subtitol">Escriu el teu usuari i contrasenya per entrar.</p>
+      <form id="form-login">
+        <label for="usuari">Usuari</label>
+        <input id="usuari" type="text" placeholder="ex. pol o profe" required autocomplete="username">
+        <label for="contrasenya">Contrasenya</label>
+        <div class="camp-pass">
+          <input id="contrasenya" type="password" placeholder="La teva contrasenya" required autocomplete="current-password">
+          <button id="btn-veure" class="btn-veure" type="button">Veure</button>
+        </div>
+        <button type="submit">Entrar</button>
+        <p id="error" class="error" role="alert"></p>
+      </form>
+    </div>
+  </main>
+
+  <script type="module" src="js/login.js"></script>
+</body>
+</html>

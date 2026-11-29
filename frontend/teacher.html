@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Socra · Professor</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+  <link rel="icon" href="img/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/tema.js"></script>
+</head>
+<body>
+  <header class="barra">
+    <div class="marca-cap">
+      <h1>Socra · Professor</h1>
+      <span class="cap-subtitol">Lectura de classe</span>
+    </div>
+    <div class="cap-meta">
+      <span class="live-badge"><span class="live-dot" aria-hidden="true">●</span><span id="live-label">En directe</span></span>
+      <span class="update-stamp">Actualitzat <time id="last-updated">—</time></span>
+    </div>
+    <div class="accions">
+      <button id="btn-tema" class="btn-petit" type="button">☀️ Tema clar</button>
+      <button id="btn-sortir" class="btn-petit" type="button">Sortir</button>
+    </div>
+  </header>
+
+  <main class="dashboard">
+    <section class="hero-dashboard" aria-labelledby="hero-title">
+      <div>
+        <p class="eyebrow">VISIÓ DE CLASSE</p>
+        <h2 id="hero-title">Un cop d'ull a la classe</h2>
+        <p class="hero-copy">Qui necessita suport, a qui pots empènyer més i què convé reexplicar demà.</p>
+      </div>
+      <div class="hero-note"><span aria-hidden="true">✦</span><span>Dades per orientar-te. Les decisions són teves.</span></div>
+    </section>
+
+    <section class="panel kpi-panel" aria-labelledby="kpi-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">POLS DE L'AULA</p><h2 id="kpi-title">La classe en dades</h2></div>
+        <span class="section-caption">Resum dels exercicis i intents</span>
+      </div>
+      <div id="kpi-content" class="kpi-grid" aria-live="polite"></div>
+      <div class="concept-wrap">
+        <h3>Progrés per tema</h3>
+        <div id="concept-progress" class="concept-grid" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="ai-panel" aria-labelledby="ai-title">
+      <div class="ai-orbit" aria-hidden="true">✦</div>
+      <div class="ai-topline">
+        <span class="ai-badge">✦ Suggeriment IA · tu decideixes</span>
+        <button id="btn-regenerar" class="btn-petit ai-refresh" type="button">↻ Regenerar</button>
+      </div>
+      <div class="ai-layout">
+        <div class="ai-main">
+          <p class="eyebrow">LECTURA DE PATRONS</p>
+          <h2 id="ai-title">Suggeriment de la IA</h2>
+          <div id="ai-content" class="ai-content" aria-live="polite"></div>
+        </div>
+        <aside class="ai-evidence-wrap" aria-label="Evidències del suggeriment">
+          <h3>Evidències</h3>
+          <div id="ai-evidence" class="evidence-list"></div>
+          <p id="ai-meta" class="ai-meta"></p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="panel segments-panel" aria-labelledby="segments-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">ACOMPANYAMENT</p><h2 id="segments-title">Cada alumne, el suport adequat</h2></div>
+        <span class="section-caption">Obre una targeta per veure'n el diagnòstic</span>
+      </div>
+      <div class="segment-columns">
+        <section class="segment-column support-column" aria-labelledby="support-title">
+          <h3 id="support-title"><span aria-hidden="true">●</span> Necessiten suport</h3>
+          <div id="segment-support" class="segment-list" aria-live="polite"></div>
+        </section>
+        <section class="segment-column progress-column" aria-labelledby="progress-title">
+          <h3 id="progress-title"><span aria-hidden="true">◷</span> En progrés</h3>
+          <div id="segment-progress" class="segment-list" aria-live="polite"></div>
+        </section>
+        <section class="segment-column challenge-column" aria-labelledby="challenge-title">
+          <h3 id="challenge-title"><span aria-hidden="true">✦</span> Preparats per més repte</h3>
+          <div id="segment-challenge" class="segment-list" aria-live="polite"></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="panel heatmap-panel" aria-labelledby="heatmap-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">PATRONS COMPARTITS</p><h2 id="heatmap-title">Mapa de progrés</h2></div>
+        <div class="heat-legend" aria-label="Llegenda d'estats">
+          <span><b class="legend-done">✓</b> Fet</span><span><b class="legend-progress">↗</b> En curs</span>
+          <span><b class="legend-stuck">!</b> Encallat</span><span><b class="legend-pending">·</b> Pendent</span>
+        </div>
+      </div>
+      <p class="section-caption">Selecciona una cel·la per obrir el diagnòstic de l'alumne.</p>
+      <div id="heatmap-status" class="block-state" aria-live="polite"></div>
+      <div class="heatmap-scroll"><table id="heatmap-table" class="heatmap-table"></table></div>
+    </section>
+
+    <div class="analysis-grid">
+      <section class="panel errors-panel" aria-labelledby="errors-title">
+        <div class="section-heading"><div><p class="eyebrow">ON S'ENCALLA LA CLASSE</p><h2 id="errors-title">Distribució d'errors</h2></div></div>
+        <div id="errors-chart" class="error-chart" aria-live="polite"></div>
+      </section>
+      <section class="panel alerts-panel" aria-labelledby="alerts-title">
+        <div class="section-heading"><div><p class="eyebrow">PER FER DEMÀ</p><h2 id="alerts-title">Alertes de la classe</h2></div></div>
+        <ul id="alerts-list" class="alerts-list" aria-live="polite"></ul>
+      </section>
+    </div>
+  </main>
+
+  <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+  <aside id="diagnosis-panel" class="diagnosis-panel" role="dialog" aria-modal="true" aria-labelledby="diagnosis-title" tabindex="-1" hidden>
+    <button id="close-diagnosis" class="drawer-close" type="button" aria-label="Tanca el diagnòstic">×</button>
+    <p class="eyebrow">LECTURA INDIVIDUAL</p>
+    <h2 id="diagnosis-title">Diagnòstic de l'alumne</h2>
+    <p id="diagnosis-subtitle" class="section-caption"></p>
+    <section aria-labelledby="timeline-title">
+      <h3 id="timeline-title">Historial d'intents</h3>
+      <div id="diagnosis-timeline" class="diagnosis-timeline" aria-live="polite"></div>
+    </section>
+    <div id="diagnosis-result" class="diagnosis-result" aria-live="polite"></div>
+  </aside>
+  <p id="dashboard-announcement" class="sr-only" aria-live="polite"></p>
+
+  <script type="module" src="js/teacher.js"></script>
+</body>
+</html>

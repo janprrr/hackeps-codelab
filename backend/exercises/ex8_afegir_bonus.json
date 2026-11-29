@@ -1,0 +1,24 @@
+{
+  "slug": "ex8_afegir_bonus",
+  "title": "Afegir una bonificació",
+  "concept": "variables",
+  "description": "La funció hauria d'afegir una bonificació fixa als punts rebuts, però el resultat no depèn correctament dels punts inicials.",
+  "buggy_code": "def afegeix_bonus(punts):\n    bonus = 5\n    punts = bonus\n    return punts\n",
+  "function_name": "afegeix_bonus",
+  "tests": [
+    {"args": [3], "expected": 8},
+    {"args": [0], "expected": 5},
+    {"args": [-2], "expected": 3}
+  ],
+  "hints": {
+    "1": "Compara què passa amb puntuacions inicials diferents.",
+    "2": "Segueix el valor dels punts abans i després de l'assignació.",
+    "3": "En actualitzar una variable, pensa si cal conservar el valor que ja tenia."
+  },
+  "error_types": [
+    "sobreescriptura_variable",
+    "variable_no_inicialitzada",
+    "operacio_incorrecta",
+    "other"
+  ]
+}
