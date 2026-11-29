@@ -3,4 +3,4 @@ Treballa per fases i para en acabar cada una.
 Només toca els fitxers que se't demanen.
 No hardcodegis claus; no exposis tests ni solucions al client.
 
-Apunta els canvis a junie-log.md 
+apunta els canvis a junie-log.md

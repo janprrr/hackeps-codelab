@@ -39,6 +39,24 @@
       <div class="hero-note"><span aria-hidden="true">✦</span><span data-i18n="teacher.heroNote">Dades per orientar-te. Les decisions són teves.</span></div>
     </section>
 
+    <section class="panel materials-panel" aria-labelledby="materials-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">RECURSOS PER A LA CLASSE</p><h2 id="materials-title">Materials docents</h2></div>
+        <button id="btn-refresh-materials" class="btn-petit" type="button">↻ Actualitza</button>
+      </div>
+      <p class="section-caption">Puja apunts o exemples per tenir-los disponibles per a la preparació d'exercicis.</p>
+      <form id="material-upload-form" class="material-upload-form">
+        <label class="material-upload-field" for="material-file">
+          <span>Fitxer docent</span>
+          <input id="material-file" name="file" type="file" accept=".txt,.md,.py,.pdf" required>
+          <small>Formats admesos: TXT, MD, PY i PDF. Màxim 2 MB.</small>
+        </label>
+        <button id="btn-upload-material" type="submit">Puja material</button>
+      </form>
+      <p id="materials-status" class="materials-feedback" role="status" aria-live="polite"></p>
+      <div id="materials-list" class="material-list" aria-live="polite"></div>
+    </section>
+
     <section class="panel kpi-panel" aria-labelledby="kpi-title">
       <div class="section-heading">
         <div><p class="eyebrow" data-i18n="teacher.pols">POLS DE L'AULA</p><h2 id="kpi-title" data-i18n="teacher.classeDades">La classe en dades</h2></div>
