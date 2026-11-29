@@ -1,0 +1,25 @@
+{
+  "slug": "ex11_compta_ocurrencies",
+  "title": "Comptar ocurrències",
+  "concept": "llistes",
+  "description": "Aquesta funció hauria de comptar quantes vegades apareix un valor en una llista, però el recompte és incorrecte quan es repeteix.",
+  "buggy_code": "def compta_ocurrencies(valors, objectiu):\n    comptador = 0\n    for valor in valors:\n        if valor == objectiu:\n            comptador = 1\n    return comptador\n",
+  "function_name": "compta_ocurrencies",
+  "tests": [
+    {"args": [[2, 2, 3], 2], "expected": 2},
+    {"args": [[], 2], "expected": 0},
+    {"args": [[5, 2], 2], "expected": 1},
+    {"args": [[2, 2, 2], 2], "expected": 3}
+  ],
+  "hints": {
+    "1": "Prova amb una llista on el valor buscat aparegui més d'una vegada.",
+    "2": "Segueix el recompte cada vegada que es troba una coincidència.",
+    "3": "Un recompte ha de reflectir cada aparició, no només si n'hi ha alguna."
+  },
+  "error_types": [
+    "comptador_reiniciat",
+    "condicio_incorrecta",
+    "variable_no_inicialitzada",
+    "other"
+  ]
+}

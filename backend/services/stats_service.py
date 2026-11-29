@@ -52,12 +52,37 @@ def get_overview(db: Session) -> Dict[str, Any]:
             }
         )
 
+    concepts: Dict[str, Dict[str, int]] = {}
+    for exercise in overview:
+        concept_stats = concepts.setdefault(
+            exercise["concept"], {"exercises_total": 0, "students_done": 0}
+        )
+        concept_stats["exercises_total"] += 1
+        concept_stats["students_done"] += exercise["students_done"]
+
+    by_concept = [
+        {
+            "concept": concept,
+            "exercises_total": concept_stats["exercises_total"],
+            "success_rate": round(
+                concept_stats["students_done"]
+                / (students_total * concept_stats["exercises_total"]),
+                2,
+            )
+            if students_total
+            else 0,
+            "students_done": concept_stats["students_done"],
+        }
+        for concept, concept_stats in sorted(concepts.items())
+    ]
+
     attempted_exercises = [
         exercise for exercise in overview if attempts_by_exercise.get(exercise["exercise_id"]) is not None
     ]
     hardest = min(attempted_exercises, key=lambda exercise: (exercise["success_rate"], exercise["exercise_id"]), default=None)
     return {
         "exercises": overview,
+        "by_concept": by_concept,
         "hardest_exercise_id": hardest["exercise_id"] if hardest is not None else None,
     }
 

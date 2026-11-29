@@ -1,0 +1,25 @@
+{
+  "slug": "ex7_producte_fins",
+  "title": "Producte fins a N",
+  "concept": "bucles",
+  "description": "Aquesta funció hauria de retornar el producte dels enters positius fins a n, però el resultat deixa de ser correcte quan n augmenta.",
+  "buggy_code": "def producte_fins(n):\n    resultat = 1\n    for factor in range(1, n + 1):\n        resultat += factor\n    return resultat\n",
+  "function_name": "producte_fins",
+  "tests": [
+    {"args": [0], "expected": 1},
+    {"args": [1], "expected": 1},
+    {"args": [4], "expected": 24},
+    {"args": [5], "expected": 120}
+  ],
+  "hints": {
+    "1": "Compara què passa amb valors petits i amb un valor una mica més gran.",
+    "2": "Segueix què representa el valor acumulat després de cada volta.",
+    "3": "En aquest càlcul, cada volta combina el resultat acumulat amb el factor actual."
+  },
+  "error_types": [
+    "operacio_acumulada_incorrecta",
+    "rang_incorrecte",
+    "valor_inicial_incorrecte",
+    "other"
+  ]
+}

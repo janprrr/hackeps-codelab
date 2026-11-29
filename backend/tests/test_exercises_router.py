@@ -70,13 +70,13 @@ class ExerciseRouterResponseTest(unittest.TestCase):
         response = self.client.get("/api/exercises")
 
         self.assertEqual(response.status_code, 200)
-        self.assertNotIn("slug", response.json()[0])
+        self.assertFalse({"slug", "tests", "expected", "solution"} & response.json()[0].keys())
 
     def test_exercise_detail_does_not_expose_slug(self) -> None:
         response = self.client.get("/api/exercises/{}".format(self.exercise_id))
 
         self.assertEqual(response.status_code, 200)
-        self.assertNotIn("slug", response.json())
+        self.assertFalse({"slug", "tests", "expected", "solution"} & response.json().keys())
 
 
 if __name__ == "__main__":

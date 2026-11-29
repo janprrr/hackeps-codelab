@@ -20,7 +20,7 @@ class RunnerTest(unittest.TestCase):
         exercises_directory = Path(__file__).resolve().parents[1] / "exercises"
         exercise_files = sorted(exercises_directory.glob("*.json"))
 
-        self.assertEqual(len(exercise_files), 5)
+        self.assertEqual(len(exercise_files), 15)
         for exercise_path in exercise_files:
             with exercise_path.open("r", encoding="utf-8") as exercise_file:
                 exercise = json.load(exercise_file)

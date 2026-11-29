@@ -42,7 +42,7 @@ class DashboardRouterTest(unittest.TestCase):
                 slug="dashboard-exercise",
                 title="Dashboard exercise",
                 description="A dashboard test exercise.",
-                concept="loops",
+                concept="bucles",
                 buggy_code="def run():\n    return 0\n",
                 tests_json="[]",
                 hints_json="{}",
@@ -52,7 +52,7 @@ class DashboardRouterTest(unittest.TestCase):
                 slug="dashboard-untouched",
                 title="Untouched exercise",
                 description="No attempts yet.",
-                concept="variables",
+                concept="bucles",
                 buggy_code="def run():\n    return 0\n",
                 tests_json="[]",
                 hints_json="{}",
@@ -146,6 +146,7 @@ class DashboardRouterTest(unittest.TestCase):
         self.assertEqual(payload["hardest_exercise_id"], self.exercise_id)
         self.assertEqual([row["exercise_id"] for row in payload["exercises"]], [self.exercise_id, self.untouched_exercise_id])
         exercise = payload["exercises"][0]
+        self.assertEqual(exercise["concept"], "bucles")
         self.assertEqual(exercise["students_total"], 5)
         self.assertEqual(exercise["students_done"], 2)
         self.assertEqual(exercise["success_rate"], 0.4)
@@ -156,6 +157,12 @@ class DashboardRouterTest(unittest.TestCase):
         self.assertEqual(untouched["success_rate"], 0)
         self.assertEqual(untouched["avg_attempts"], 0)
         self.assertEqual(untouched["avg_hints"], 0)
+        self.assertEqual(
+            payload["by_concept"],
+            [
+                {"concept": "bucles", "exercises_total": 2, "success_rate": 0.2, "students_done": 2},
+            ],
+        )
 
     def test_students_include_pending_and_compute_status_from_student_records(self) -> None:
         response = self.client.get("/api/dashboard/students")
@@ -275,7 +282,10 @@ class DashboardRouterTest(unittest.TestCase):
             alerts = client.get("/api/dashboard/alerts")
 
             self.assertEqual(overview.status_code, 200)
-            self.assertEqual(overview.json(), {"exercises": [], "hardest_exercise_id": None})
+            self.assertEqual(
+                overview.json(),
+                {"exercises": [], "by_concept": [], "hardest_exercise_id": None},
+            )
             self.assertEqual(students.json(), [])
             self.assertEqual(errors.json(), [])
             self.assertEqual(alerts.json(), [])

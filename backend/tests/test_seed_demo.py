@@ -39,6 +39,28 @@ class SeedDemoTest(unittest.TestCase):
     def test_seed_demo_patterns_are_student_only_and_idempotent(self) -> None:
         with self.session_factory() as db:
             seed_data(db)
+            exercises = db.scalars(select(Exercise).order_by(Exercise.id)).all()
+            self.assertEqual(len(exercises), 15)
+            self.assertEqual(
+                [exercise.slug for exercise in exercises],
+                [
+                    "ex1_bucle_off_by_one",
+                    "ex2_assignacio_vs_comparacio",
+                    "ex3_condicio_invertida",
+                    "ex4_variable_no_inicialitzada",
+                    "ex5_bucle_infinit",
+                    "ex6_condicio_interval",
+                    "ex7_producte_fins",
+                    "ex8_afegir_bonus",
+                    "ex9_intercanviar_valors",
+                    "ex10_suma_llista",
+                    "ex11_compta_ocurrencies",
+                    "ex12_filtra_parells",
+                    "ex13_cerca_lineal",
+                    "ex14_maxim_llista",
+                    "ex15_ordre_creixent",
+                ],
+            )
             attempts_created = seed_demo_data(db)
             self.assertGreater(attempts_created, 0)
             attempts_before = db.scalar(select(func.count(Attempt.id)))
@@ -101,9 +123,20 @@ class SeedDemoTest(unittest.TestCase):
             student_five_attempts = db.scalars(
                 select(Attempt).where(Attempt.user_id == student_five.id)
             ).all()
-            self.assertEqual(len(student_five_attempts), 5)
+            self.assertEqual(len(student_five_attempts), 9)
             self.assertTrue(all(attempt.passed for attempt in student_five_attempts))
-            self.assertEqual(len({attempt.exercise_id for attempt in student_five_attempts}), 5)
+            self.assertEqual(len({attempt.exercise_id for attempt in student_five_attempts}), 9)
+            self.assertEqual(
+                {
+                    exercise.concept
+                    for exercise in db.scalars(
+                        select(Exercise).join(Attempt, Attempt.exercise_id == Exercise.id).where(
+                            Attempt.user_id == student_five.id
+                        )
+                    ).all()
+                },
+                {"bucles", "condicionals", "variables"},
+            )
 
             student_ids = set(
                 db.scalars(select(User.id).where(User.role == "student")).all()

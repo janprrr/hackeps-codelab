@@ -1,0 +1,25 @@
+{
+  "slug": "ex13_cerca_lineal",
+  "title": "Cerca en una llista",
+  "concept": "algoritmes",
+  "description": "Aquesta funció hauria d'indicar si un valor apareix en una llista, però de vegades no el troba quan hi és.",
+  "buggy_code": "def cerca_lineal(valors, objectiu):\n    for valor in valors:\n        if valor == objectiu:\n            return True\n        return False\n    return False\n",
+  "function_name": "cerca_lineal",
+  "tests": [
+    {"args": [[5, 8, 2], 8], "expected": true},
+    {"args": [[1, 4, 7], 1], "expected": true},
+    {"args": [[1, 4, 7], 7], "expected": true},
+    {"args": [[1, 4, 7], 3], "expected": false}
+  ],
+  "hints": {
+    "1": "Prova a buscar valors que apareguin en diferents posicions.",
+    "2": "Observa què passa després de comparar el primer element.",
+    "3": "Una cerca ha de continuar revisant elements fins a trobar una coincidència o acabar la llista."
+  },
+  "error_types": [
+    "retorn_prematur",
+    "comparacio_incorrecta",
+    "retorn_absent",
+    "other"
+  ]
+}

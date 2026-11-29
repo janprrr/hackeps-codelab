@@ -1,0 +1,24 @@
+{
+  "slug": "ex9_intercanviar_valors",
+  "title": "Intercanviar dos valors",
+  "concept": "variables",
+  "description": "Aquesta funció hauria d'intercanviar els dos valors, però en alguns casos els retorna iguals o repetits.",
+  "buggy_code": "def intercanvia(valor_a, valor_b):\n    anterior_a = valor_a\n    valor_a = valor_b\n    valor_b = valor_a\n    return [valor_a, valor_b]\n",
+  "function_name": "intercanvia",
+  "tests": [
+    {"args": [2, 5], "expected": [5, 2]},
+    {"args": [-1, 0], "expected": [0, -1]},
+    {"args": [7, 7], "expected": [7, 7]}
+  ],
+  "hints": {
+    "1": "Prova la funció amb dos valors diferents i amb dos valors iguals.",
+    "2": "Segueix els valors de les variables després de cada assignació.",
+    "3": "Per intercanviar valors, cal conservar els originals abans de substituir-los."
+  },
+  "error_types": [
+    "intercanvi_incomplet",
+    "ordre_assignacio_incorrecte",
+    "nom_variable_incorrecte",
+    "other"
+  ]
+}
